@@ -33,11 +33,28 @@ func (m PodcastSearchViewModel) InitIndividualPodcastView() *LinearContainerMode
 	episodesList := PodcastList{}
 	individualPodcastViewModel := LinearContainerModel{}
 	individualPodcastViewModel.SetDirection(HORIZONTAL)
-	scaleDivisor := 1
+	podcastInfoViewModel := LinearContainerModel{}
+	podcastInfoViewModel.SetDirection(VERTICAL)
+	podcastInfoViewModel.ChildComponents = append(
+		podcastInfoViewModel.ChildComponents,
+		ChildComponent{
+			Model:        GetTextAreaModel(GetImage(feed.Image.URL, nil)),
+			Behavior:     BOUNDED,
+			TargetWidth:  80,
+			TargetHeight: 50,
+		},
+		ChildComponent{
+			Model:        GetTextAreaModel(feed.Description).WithWrapDimensions(100, 50),
+			Behavior:     BOUNDED,
+			TargetWidth:  100,
+			TargetHeight: 50,
+		},
+	)
+
 	individualPodcastViewModel.ChildComponents = append(
 		individualPodcastViewModel.ChildComponents,
 		ChildComponent{
-			Model:        GetTextAreaModel(GetImage(feed.Image.URL, &scaleDivisor)),
+			Model:        podcastInfoViewModel,
 			Behavior:     BOUNDED,
 			TargetWidth:  80,
 			TargetHeight: 100,
