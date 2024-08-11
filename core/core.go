@@ -1,6 +1,8 @@
 package core
 
 import (
+	"github.com/TylerBrock/colorjson"
+	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 )
 
@@ -20,4 +22,14 @@ func AddFlagWithDefaults(command *cobra.Command, name string, shorthand string, 
 	command.RegisterFlagCompletionFunc(name, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 		return defaults, cobra.ShellCompDirectiveDefault
 	})
+}
+
+func GetColorJSONFormatter() *colorjson.Formatter {
+	f := colorjson.NewFormatter()
+	f.Indent = 2
+	f.KeyColor.DisableColor()
+	f.StringColor = color.New(color.Attribute(93))
+	f.BoolColor = color.New(color.Attribute(96))
+	f.NumberColor = color.New(color.Attribute(95))
+	return f
 }

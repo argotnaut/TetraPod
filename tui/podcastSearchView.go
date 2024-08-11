@@ -1,56 +1,105 @@
 package tui
 
-// import (
-// 	"fmt"
-// 	"log"
+import (
+	"log"
+	"pod/pod/core"
 
-// 	"github.com/charmbracelet/bubbles/list"
-// 	tea "github.com/charmbracelet/bubbletea"
-// 	"golang.org/x/term"
-// )
+	"github.com/charmbracelet/bubbles/list"
+	tea "github.com/charmbracelet/bubbletea"
+	"golang.org/x/term"
+)
 
-// func GetPodcastSearchViewModel(items []list.Item) PodcastSearchViewModel {
-// 	m := LinearContainerModel{}
-// 	m.SetDirection(HORIZONTAL)
-// 	podcastList := PodcastList{}
-// 	m.ChildComponents = append(
-// 		m.ChildComponents,
-// 		ChildComponent{
-// 			Model:        podcastList.InitPodcastaList(items),
-// 			Behavior:     BOUNDED,
-// 			TargetWidth:  50,
-// 			TargetHeight: 100,
-// 		},
-// 		// ChildComponent{
-// 		// 	Model:        GetTextAreaModel(GetImage("https://image.simplecastcdn.com/images/0838eec6-85d9-4e04-824b-d59d3798a659/600ab59b-1833-4e5d-b757-50cf27a52b8c/3000x3000/adventure-zone-the-season-8-versus-dracula.jpg?aid=rss_feed")),
-// 		// 	Behavior:     BOUNDED,
-// 		// 	TargetWidth:  80,
-// 		// 	TargetHeight: 100,
-// 		// },
-// 	)
-// 	terminalWidth, terminalHeight, err := term.GetSize(0)
-// 	if err != nil {
-// 		log.Fatalln("There was an issue trying to get the terminal size: %s\n", err.Error())
-// 	}
-// 	m.ResizeChildComponents(tea.WindowSizeMsg{
-// 		Width:  terminalWidth,
-// 		Height: terminalHeight,
-// 	})
-// 	return m
-// }
+type PodcastSearchViewModel struct {
+	podcastsList          PodcastList
+	individualPodcastView *LinearContainerModel
+}
 
-// type PodcastSearchViewModel struct {
+func GetPodcastSearchViewModel(items []list.Item) PodcastSearchViewModel {
+	podcastsList := PodcastList{}
+	return PodcastSearchViewModel{
+		podcastsList: podcastsList.InitPodcastList(items).(PodcastList),
+	}
+}
 
-// }
+func (m PodcastSearchViewModel) InitIndividualPodcastView() *LinearContainerModel {
+	selectedItem := m.podcastsList.list.SelectedItem()
+	if selectedItem == nil {
+		log.Fatalln("there was no podcast selected")
+	}
+	feed, err := core.GetPodcastFeed(selectedItem.(PodcastItem).FeedUrl)
+	if err != nil {
+		log.Fatalln(err.Error())
+	}
+	episodesList := PodcastList{}
+	individualPodcastViewModel := LinearContainerModel{}
+	individualPodcastViewModel.SetDirection(HORIZONTAL)
+	scaleDivisor := 1
+	individualPodcastViewModel.ChildComponents = append(
+		individualPodcastViewModel.ChildComponents,
+		ChildComponent{
+			Model:        GetTextAreaModel(GetImage(feed.Image.URL, &scaleDivisor)),
+			Behavior:     BOUNDED,
+			TargetWidth:  80,
+			TargetHeight: 100,
+		},
+		ChildComponent{
+			Model:        episodesList.InitPodcastList(core.GetListItemsFromFeed(feed)),
+			Behavior:     BOUNDED,
+			TargetWidth:  100,
+			TargetHeight: 100,
+		},
+	)
+	terminalWidth, terminalHeight, err := term.GetSize(0)
+	if err != nil {
+		log.Fatalln("There was an issue trying to get the terminal size: %s\n", err.Error())
+	}
+	individualPodcastViewModel.ResizeChildComponents(tea.WindowSizeMsg{
+		Width:  terminalWidth,
+		Height: terminalHeight,
+	})
+	return &individualPodcastViewModel
+}
 
-// func (m PodcastSearchViewModel) Init() tea.Cmd {
-// 	return nil
-// }
+func (m PodcastSearchViewModel) Init() tea.Cmd {
+	return nil
+}
 
-// func (m PodcastSearchViewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-// 	return m, nil
-// }
+func (m PodcastSearchViewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	var cmds []tea.Cmd
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		switch msg.String() {
+		case "ctrl+c":
+			return m, tea.Quit
+		case "tab":
+			if m.individualPodcastView != nil {
+				m.individualPodcastView = nil
+			} else {
+				m.individualPodcastView = m.InitIndividualPodcastView()
+			}
+		}
+	}
 
-// func (m PodcastSearchViewModel) View() string {
-// 	return m.message
-// }
+	if m.individualPodcastView != nil {
+		var individualPodcastModel tea.Model
+		individualPodcastModel, cmd := m.individualPodcastView.Update(msg)
+		linearContainerModel, _ := individualPodcastModel.(LinearContainerModel)
+		m.individualPodcastView = &linearContainerModel
+		cmds = append(cmds, cmd)
+	} else {
+		var newList tea.Model
+		newList, cmd := m.podcastsList.Update(msg)
+		newListModel, _ := newList.(PodcastList)
+		m.podcastsList = newListModel
+		cmds = append(cmds, cmd)
+	}
+	return m, tea.Batch(cmds...)
+}
+
+func (m PodcastSearchViewModel) View() string {
+	if m.individualPodcastView != nil {
+		return m.individualPodcastView.View()
+	} else {
+		return m.podcastsList.View()
+	}
+}
