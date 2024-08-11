@@ -34,12 +34,10 @@ func InitSearchCommand() *cobra.Command {
 			}
 
 			var items []list.Item
-			scaleDivisor := 12
 			for i := 0; i < len(searchResponse.Results); i++ {
 				items = append(items, tui.PodcastItem{
 					TrackName: searchResponse.Results[i].TrackName,
 					FeedUrl:   searchResponse.Results[i].FeedUrl,
-					Art:       tui.GetImage(searchResponse.Results[i].ArtworkUrl30, &scaleDivisor),
 					Genre:     searchResponse.Results[i].PrimaryGenreName,
 				})
 			}
@@ -71,7 +69,9 @@ func InitSearchCommand() *cobra.Command {
 			// 	Width:  terminalWidth,
 			// 	Height: terminalHeight,
 			// })
-			m := tui.PodcastList{}.InitPodcastaList(items)
+
+			m := tui.GetPodcastSearchViewModel(items)
+			// m := tui.PodcastList{}.InitPodcastList(items)
 			tea.NewProgram(m).Run()
 		},
 	}

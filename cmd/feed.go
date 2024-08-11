@@ -6,98 +6,11 @@ import (
 	"fmt"
 	"log"
 	"pod/pod/core"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/mmcdole/gofeed"
 	"github.com/spf13/cobra"
 )
-
-type Extensions struct {
-}
-
-type Image struct {
-	Url   string
-	Title string
-}
-
-type Author struct {
-	Name string
-}
-
-type EnclosedFile struct {
-	Url    string
-	Length string
-	Type   string
-}
-
-type ItunesExtension struct {
-	Author      string
-	Duration    string
-	Explicit    string
-	Keywords    string
-	Subtitle    string
-	Summary     string
-	Episode     string
-	Season      string
-	EpisodeType string
-}
-
-type ExtDuration struct {
-	Value string //"00:58:11"
-}
-
-type Extension struct {
-	Itunes ExtDuration
-}
-
-type FeedItem struct {
-	Title           string
-	Description     string
-	Content         string
-	Link            string
-	Links           []string
-	Published       string
-	PublishedParsed string
-	Author          Author
-	Authors         []Author
-	Guid            string
-	Categories      []string
-	Enclosures      []EnclosedFile
-	ItunesExt       ItunesExtension
-	Extensions      Extension
-}
-
-type Feed struct {
-	Title         string
-	Description   string
-	FeedLink      string
-	UpdatedParsed string
-	Author        Author
-	Language      string
-	Image         Image
-	Categories    []string
-	Items         []FeedItem
-}
-
-func getDuration(input string) (time.Duration, error) {
-	// ASSUMPTION: This assumes that the duration is always in the hh:mm:ss format
-	splitInput := strings.Split(input, ":")
-	hh, err := strconv.Atoi(splitInput[0])
-	if err != nil {
-		return -1, fmt.Errorf("There was an issue converting " + splitInput[0] + " to an integer")
-	}
-	mm, err := strconv.Atoi(splitInput[1])
-	if err != nil {
-		return -1, fmt.Errorf("There was an issue converting " + splitInput[1] + " to an integer")
-	}
-	ss, err := strconv.Atoi(splitInput[2])
-	if err != nil {
-		return -1, fmt.Errorf("There was an issue converting " + splitInput[2] + " to an integer")
-	}
-	return time.Duration(hh)*time.Hour + time.Duration(mm)*time.Minute + time.Duration(ss)*time.Second, nil
-}
 
 func InitFeedCommand() *cobra.Command {
 	var podcastName string
@@ -146,7 +59,7 @@ func InitFeedCommand() *cobra.Command {
 				fp := gofeed.NewParser()
 				feed, _ := fp.ParseURLWithContext(feedLink, ctx)
 
-				var feedJSON Feed
+				var feedJSON gofeed.Feed
 				if raw {
 					err := json.Unmarshal([]byte(feed.String()), &feedJSON)
 					if err != nil {
@@ -154,34 +67,6 @@ func InitFeedCommand() *cobra.Command {
 
 					}
 					fmt.Println(feed.String())
-				} else {
-					for _, item := range feed.Items {
-						imageLink := feed.Image.URL
-						fmt.Println("Title: " + item.Title)
-						fmt.Println("Description: " + item.Description)
-						if item.Image != nil {
-							imageLink = item.Image.URL
-						}
-						fmt.Println("Image: " + imageLink)
-						var duration int
-						if len(item.Enclosures) > 0 {
-							for _, file := range item.Enclosures {
-								fmt.Println(file.Type)
-								fmt.Println(file.URL)
-								// get duration from file
-							}
-							if item.ITunesExt != nil {
-								durationTime, err := getDuration(item.ITunesExt.Duration)
-								if err != nil {
-									log.Println("There was an error parsing the following timestamp: " + item.ITunesExt.Duration)
-								} else {
-									duration = int(durationTime.Milliseconds())
-								}
-							}
-						}
-						fmt.Println(duration)
-						fmt.Println()
-					}
 				}
 			} else {
 				log.Fatalln("You must either provide a podcast name or feed link")

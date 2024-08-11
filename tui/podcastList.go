@@ -35,8 +35,8 @@ type PodcastItemDelegate struct {
 	spacing         int
 }
 
-func (d PodcastItemDelegate) Height() int                             { return 1 }
-func (d PodcastItemDelegate) Spacing() int                            { return 0 }
+func (d PodcastItemDelegate) Height() int                             { return 2 }
+func (d PodcastItemDelegate) Spacing() int                            { return 1 }
 func (d PodcastItemDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
 func (d PodcastItemDelegate) Render(w io.Writer, m list.Model, index int, item list.Item) {
 	var (
@@ -135,10 +135,10 @@ type PodcastList struct {
 	choice string
 }
 
-func (m PodcastList) InitPodcastaList(items []list.Item) tea.Model {
+func (m PodcastList) InitPodcastList(items []list.Item) tea.Model {
 	m.list = list.New(items, list.NewDefaultDelegate(), 0, 0)
 	delegate := NewPodcastItemDelegate()
-	m.list.SetDelegate(&delegate)
+	m.list.SetDelegate(delegate)
 	m.list.Title = "Podcasts"
 	return m
 }

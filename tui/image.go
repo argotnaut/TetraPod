@@ -59,7 +59,8 @@ func decode(buf []byte) []image.Image {
 	if !mimetype.EqualsAny(mime.String(), allowed...) {
 		log.Println(string(buf))
 		log.Println(len(buf))
-		log.Fatalf("invalid MIME type: %s", mime.String())
+		panic(fmt.Errorf("HERE"))
+		// log.Fatalf("invalid MIME type: %s", mime.String())
 	}
 
 	frames := make([]image.Image, 0)
@@ -226,28 +227,27 @@ func GetImage(URL string, scaleDivisor *int) string {
 	if strings.TrimSpace(URL) == "" {
 		return ""
 	}
-	req, err := http.NewRequest(http.MethodGet, URL, nil)
-	if err != nil {
-		fmt.Printf("client: could not create request: %s\n", err.Error())
-		os.Exit(1)
-	}
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		fmt.Printf("client: error making http request: %s\n", err)
-		os.Exit(1)
-	}
-	resBody, err := io.ReadAll(res.Body)
-	if err != nil {
-		fmt.Printf("client: could not read response body: %s\n", err)
-	}
 
 	divisor := 1
 	if scaleDivisor != nil {
 		divisor = *scaleDivisor
 	}
+	var resBody []byte
+	req, err := http.NewRequest(http.MethodGet, URL, nil)
+	if err != nil {
+		fmt.Printf("client: could not create request: %s\n", err.Error())
+		os.Exit(1)
+	}
+	req.Header.Set("User-Agent", "")
 
-	if len(resBody) < 1 {
-		fmt.Println(res.StatusCode)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		fmt.Printf("client: error making http request: %s\n", err)
+		os.Exit(1)
+	}
+	resBody, err = io.ReadAll(res.Body)
+	if err != nil {
+		fmt.Printf("client: could not read response body: %s\n", err)
 	}
 
 	image := escape(scale(decode(resBody), divisor))
