@@ -40,11 +40,11 @@ func (m PodcastSearchViewModel) InitIndividualPodcastView() *LinearContainerMode
 		ChildComponent{
 			Model:        GetTextAreaModel(GetImage(feed.Image.URL, nil)),
 			Behavior:     BOUNDED,
-			TargetWidth:  80,
+			TargetWidth:  50,
 			TargetHeight: 50,
 		},
 		ChildComponent{
-			Model:        GetTextAreaModel(feed.Description).WithWrapDimensions(100, 50),
+			Model:        GetTextAreaModel(feed.Description).WithWrapDimensions(50, 50),
 			Behavior:     BOUNDED,
 			TargetWidth:  100,
 			TargetHeight: 50,
@@ -92,7 +92,7 @@ func (m PodcastSearchViewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.individualPodcastView != nil {
 				m.individualPodcastView = nil
 			} else {
-				m.individualPodcastView = m.InitIndividualPodcastView()
+				// m.individualPodcastView = m.InitIndividualPodcastView()
 			}
 		}
 	}
