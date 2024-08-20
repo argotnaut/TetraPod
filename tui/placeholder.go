@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"math"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -9,7 +8,14 @@ import (
 	"golang.org/x/term"
 )
 
-func GetPlaceholderModel(style *lipgloss.Style) placeholderModel {
+func nilOr(opt *int, alt int) int {
+	if opt == nil {
+		return alt
+	}
+	return *opt
+}
+
+func GetPlaceholderModel(style *lipgloss.Style, wrapWidth *int, width *int, height *int) placeholderModel {
 	var newStyle lipgloss.Style
 	if style == nil {
 		// https://en.wikipedia.org/wiki/ANSI_escape_code#8-bit
@@ -17,35 +23,29 @@ func GetPlaceholderModel(style *lipgloss.Style) placeholderModel {
 	} else {
 		newStyle = *style
 	}
-	terminalWidth, _, err := term.GetSize(0)
+	terminalWidth, terminalHeight, err := term.GetSize(0)
 	if err != nil {
 		panic(err)
 	}
+
 	dimensions := Dimensions{
-		width:  terminalWidth,
-		height: 1,
+		width:  nilOr(width, terminalWidth),
+		height: nilOr(height, terminalHeight),
 	}
 	m := placeholderModel{
-		dimensions:     dimensions,
-		wrapDimensions: dimensions,
-		style:          newStyle,
+		dimensions: dimensions,
+		style:      newStyle,
+	}
+	if wrapWidth != nil && *wrapWidth > 1 {
+		m.wrapWidth = wrapWidth
 	}
 	return m
 }
 
 type placeholderModel struct {
-	wrapDimensions Dimensions
-	style          lipgloss.Style
-	dimensions     Dimensions
-}
-
-func (m placeholderModel) WithWrapDimensions(width int, height int) placeholderModel {
-	m.wrapDimensions = Dimensions{
-		width:  int(math.Max(1, float64(width))),
-		height: int(math.Max(1, float64(height))),
-	}
-	m.dimensions = m.wrapDimensions
-	return m
+	wrapWidth  *int
+	style      lipgloss.Style
+	dimensions Dimensions
 }
 
 func (m placeholderModel) Init() tea.Cmd {
@@ -56,8 +56,8 @@ func (m placeholderModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.dimensions = Dimensions{
-			width:  min(m.wrapDimensions.width, msg.Width),
-			height: min(m.wrapDimensions.height, msg.Height),
+			width:  min(nilOr(m.wrapWidth, msg.Width), msg.Width),
+			height: msg.Height,
 		}
 	case tea.KeyMsg:
 		switch msg.String() {
