@@ -16,7 +16,8 @@ func InitSubscribeCommand() *cobra.Command {
 		Long:    "Subscribe to the given podcast",
 		Aliases: []string{"sub"},
 		Run: func(cmd *cobra.Command, args []string) {
-			tea.NewProgram(tui.GetPlaceholderModel(nil).WithWrapDimensions(120, 40)).Run()
+			wrapWidth := 120
+			tea.NewProgram(tui.GetPlaceholderModel(nil, &wrapWidth, nil, nil)).Run()
 		},
 	}
 
