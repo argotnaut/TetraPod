@@ -81,6 +81,9 @@ func paintEnds(s string) string {
 }
 
 func (m placeholderModel) View() string {
+	if m.dimensions.height < 1 {
+		return ""
+	}
 	lines := make([]string, m.dimensions.height)
 	for i := range lines {
 		lines[i] = strings.Repeat(".", m.dimensions.width)
