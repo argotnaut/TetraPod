@@ -24,13 +24,13 @@ type ColumnWidthRule int
 const (
 	FIXED int = iota
 	BOUNDED
-	FILL
+	EXPAND
 )
 
 type columnWidthInfo struct {
 	initialColumnWidths []int
 	fixedColumns        []int // the indices of columns whose width are fixed
-	greedyColumns       []int // the indices of columns whose width should grow to the available space
+	expandColumns       []int // the indices of columns whose width should grow to the available space
 }
 
 type TableModel struct {
@@ -51,15 +51,6 @@ type TableOptions struct {
 func (m TableModel) Init() tea.Cmd { return nil }
 
 func (m *TableModel) Resize(width int, height int) {
-	/**
-		This function resizes each column according to whichever one of the
-		three following styling categories it falls into:
-		  1. Fixed - The width of these columns will always be set to the value specified in initialColumnWidths
-		  2. Bounded - These columns will try to keep the width specified in initialColumnWidths, but can be smaller
-		  3. Fill - The columns will try to fill as much space as possible, but can shrink if there's not enough
-		None of these columns will ever be narrower than their header string's width (so we're accepting the
-	    possibility that some columns will get cut off at very small window widths)
-	*/
 	// 1. Size the fixed-width columns
 	widthOfFixedColumns := 0
 	for i := 0; i < len(m.columnWidthInfo.fixedColumns); i++ {
@@ -83,7 +74,7 @@ func (m *TableModel) Resize(width int, height int) {
 			newWidth := len(m.columns[i].Title)
 			minimumWidthOfUnfixedColumns += newWidth
 			m.columns[i].Width = newWidth
-			if !slices.Contains(m.columnWidthInfo.greedyColumns, i) {
+			if !slices.Contains(m.columnWidthInfo.expandColumns, i) {
 				minimumWidthOfFillColumns += newWidth
 			}
 		}
@@ -99,7 +90,7 @@ func (m *TableModel) Resize(width int, height int) {
 		)
 		amountGrown := newWidth - len(m.columns[i].Title)
 		if !slices.Contains(m.columnWidthInfo.fixedColumns, i) &&
-			!slices.Contains(m.columnWidthInfo.greedyColumns, i) &&
+			!slices.Contains(m.columnWidthInfo.expandColumns, i) &&
 			(widthOfFixedColumns+actualWidthOfUnfixedColumns+amountGrown) < width {
 			// Set the given table column to its desired width
 			m.columns[i].Width = newWidth
@@ -108,13 +99,13 @@ func (m *TableModel) Resize(width int, height int) {
 		}
 	}
 
-	// 4. Try to expand the greedy columns as much as possible
+	// 4. Try to expand the expand columns as much as possible
 	remainingWidth := width - (widthOfFixedColumns + actualWidthOfUnfixedColumns + (len(m.columns))) // any space not taken up by fixed or normal columns is now fair game
 	for i := 0; i < len(m.columns); i++ {
-		if slices.Contains(m.columnWidthInfo.greedyColumns, i) {
+		if slices.Contains(m.columnWidthInfo.expandColumns, i) {
 			// Set the given table column to an even portion of the remaining width
 			m.columns[i].Width = max(
-				remainingWidth/len(m.columnWidthInfo.greedyColumns), // the remaining width is split evenly among the greedy columns
+				remainingWidth/len(m.columnWidthInfo.expandColumns), // the remaining width is split evenly among the expand columns
 				len(m.columns[i].Title),
 			)
 		}
@@ -137,8 +128,8 @@ func (m TableModel) InitTableModel(
 			switch columnWidthRules[i] {
 			case ColumnWidthRule(FIXED):
 				m.columnWidthInfo.fixedColumns = append(m.columnWidthInfo.fixedColumns, i)
-			case ColumnWidthRule(FILL):
-				m.columnWidthInfo.greedyColumns = append(m.columnWidthInfo.greedyColumns, i)
+			case ColumnWidthRule(EXPAND):
+				m.columnWidthInfo.expandColumns = append(m.columnWidthInfo.expandColumns, i)
 			}
 		}
 		m.columnWidthInfo.initialColumnWidths = append(m.columnWidthInfo.initialColumnWidths, columns[i].Width)

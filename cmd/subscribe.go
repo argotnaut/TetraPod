@@ -4,6 +4,7 @@ import (
 	"pod/pod/tui"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/spf13/cobra"
 )
 
@@ -16,8 +17,48 @@ func InitSubscribeCommand() *cobra.Command {
 		Long:    "Subscribe to the given podcast",
 		Aliases: []string{"sub"},
 		Run: func(cmd *cobra.Command, args []string) {
-			wrapWidth := 120
-			tea.NewProgram(tui.GetPlaceholderModel(nil, &wrapWidth, nil, nil)).Run()
+			podcastInfoViewModel := tui.LinearContainerModel{}
+			podcastInfoViewModel.SetDirection(tui.STACK)
+			color1 := lipgloss.NewStyle().Background(lipgloss.Color("85"))
+			color2 := lipgloss.NewStyle().Background(lipgloss.Color("245"))
+			color3 := lipgloss.NewStyle().Background(lipgloss.Color("135"))
+			podcastInfoViewModel.ChildComponents = append(
+				podcastInfoViewModel.ChildComponents,
+				tui.ChildComponent{
+					Model: tui.GetPlaceholderModel(
+						&color1,
+						nil,
+						nil,
+						nil,
+					),
+					Behavior:     tui.BOUNDED,
+					TargetWidth:  50,
+					TargetHeight: 50,
+				},
+				tui.ChildComponent{
+					Model: tui.GetPlaceholderModel(
+						&color3,
+						nil,
+						nil,
+						nil,
+					),
+					Behavior:     tui.BOUNDED,
+					TargetWidth:  35,
+					TargetHeight: 35,
+				},
+				tui.ChildComponent{
+					Model: tui.GetPlaceholderModel(
+						&color2,
+						nil,
+						nil,
+						nil,
+					),
+					Behavior:     tui.FIXED,
+					TargetWidth:  20,
+					TargetHeight: 20,
+				},
+			)
+			tea.NewProgram(podcastInfoViewModel).Run()
 		},
 	}
 
