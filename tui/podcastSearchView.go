@@ -30,7 +30,6 @@ func (m PodcastSearchViewModel) InitIndividualPodcastView() *LinearContainerMode
 	if err != nil {
 		log.Fatalln(err.Error())
 	}
-	episodesList := PodcastList{}
 	individualPodcastViewModel := LinearContainerModel{}
 	individualPodcastViewModel.SetDirection(HORIZONTAL)
 	podcastInfoViewModel := LinearContainerModel{}
@@ -41,15 +40,23 @@ func (m PodcastSearchViewModel) InitIndividualPodcastView() *LinearContainerMode
 			Model:        GetTextAreaModel(GetImage(feed.Image.URL, nil)),
 			Behavior:     BOUNDED,
 			TargetWidth:  80,
-			TargetHeight: 50,
+			TargetHeight: 80,
 		},
 		ChildComponent{
-			Model:        GetTextAreaModel(feed.Description).WithWrapDimensions(100, 50),
+			Model:        GetTextAreaModel(feed.Description).WithWrapDimensions(80, 50),
 			Behavior:     BOUNDED,
-			TargetWidth:  100,
+			TargetWidth:  80,
 			TargetHeight: 50,
 		},
 	)
+
+	// items := core.GetListItemsFromFeed(feed)
+	// episodesList.list = list.New(items, list.NewDefaultDelegate(), 50, 50)
+	// delegate := list.DefaultDelegate{}
+	// delegate.Styles = list.NewDefaultItemStyles()
+	// episodesList.list.SetDelegate(delegate)
+	// episodesList.list.Title = "Episodes"
+	episodesList := EpisodeList{}.InitEpisodeList(core.GetListItemsFromFeed(feed))
 
 	individualPodcastViewModel.ChildComponents = append(
 		individualPodcastViewModel.ChildComponents,
@@ -60,7 +67,7 @@ func (m PodcastSearchViewModel) InitIndividualPodcastView() *LinearContainerMode
 			TargetHeight: 100,
 		},
 		ChildComponent{
-			Model:        episodesList.InitPodcastList(core.GetListItemsFromFeed(feed)),
+			Model:        episodesList,
 			Behavior:     BOUNDED,
 			TargetWidth:  100,
 			TargetHeight: 100,
@@ -68,7 +75,7 @@ func (m PodcastSearchViewModel) InitIndividualPodcastView() *LinearContainerMode
 	)
 	terminalWidth, terminalHeight, err := term.GetSize(0)
 	if err != nil {
-		log.Fatalln("There was an issue trying to get the terminal size: %s\n", err.Error())
+		log.Fatalln("there was an issue trying to get the terminal size: %s\n", err.Error())
 	}
 	individualPodcastViewModel.ResizeChildComponents(tea.WindowSizeMsg{
 		Width:  terminalWidth,
