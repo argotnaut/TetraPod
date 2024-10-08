@@ -20,7 +20,7 @@ func InitSubscribeCommand() *cobra.Command {
 			podcastInfoViewModel := tui.LinearContainerModel{}
 			podcastInfoViewModel.SetDirection(tui.STACK)
 			color1 := lipgloss.NewStyle().Background(lipgloss.Color("85"))
-			color2 := lipgloss.NewStyle().Background(lipgloss.Color("245"))
+			// color2 := lipgloss.NewStyle().Background(lipgloss.Color("245"))
 			color3 := lipgloss.NewStyle().Background(lipgloss.Color("135"))
 			podcastInfoViewModel.ChildComponents = append(
 				podcastInfoViewModel.ChildComponents,
@@ -31,7 +31,7 @@ func InitSubscribeCommand() *cobra.Command {
 						nil,
 						nil,
 					),
-					Behavior:     tui.BOUNDED,
+					Behavior:     tui.FIXED,
 					TargetWidth:  50,
 					TargetHeight: 50,
 				},
@@ -42,21 +42,21 @@ func InitSubscribeCommand() *cobra.Command {
 						nil,
 						nil,
 					),
-					Behavior:     tui.BOUNDED,
+					Behavior:     tui.FIXED,
 					TargetWidth:  35,
 					TargetHeight: 35,
 				},
-				tui.ChildComponent{
-					Model: tui.GetPlaceholderModel(
-						&color2,
-						nil,
-						nil,
-						nil,
-					),
-					Behavior:     tui.FIXED,
-					TargetWidth:  20,
-					TargetHeight: 20,
-				},
+				// tui.ChildComponent{
+				// 	Model: tui.GetPlaceholderModel(
+				// 		&color2,
+				// 		nil,
+				// 		nil,
+				// 		nil,
+				// 	),
+				// 	Behavior:     tui.FIXED,
+				// 	TargetWidth:  20,
+				// 	TargetHeight: 20,
+				// },
 			)
 			tea.NewProgram(podcastInfoViewModel).Run()
 		},
