@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -80,6 +81,9 @@ func (m *LinearContainerModel) ResizeChildComponents(msg tea.WindowSizeMsg) tea.
 				// size the component to it's desired fixed height
 				newMsg.Height = m.ChildComponents[i].TargetHeight
 				sizeOfFixedSizeComponents += newMsg.Height
+			} else if m.direction == STACK {
+				newMsg.Width = min(msg.Width, m.ChildComponents[i].TargetWidth)
+				newMsg.Height = min(msg.Height, m.ChildComponents[i].TargetHeight)
 			}
 			numberOfFixedSizeComponents++
 			// 1.2) Send the new dimensions to the component's update function
@@ -124,55 +128,118 @@ func (m *LinearContainerModel) ResizeChildComponents(msg tea.WindowSizeMsg) tea.
 }
 
 /*
+Pads every string in a slice of strings to the length of the longest string
+*/
+func fillLinesToBoundingBox(lines []string) []string {
+	maxWidth := len(slices.MaxFunc(lines, func(a, b string) int {
+		return cmp.Compare(len(a), len(b))
+	}))
+	var output []string
+	for _, line := range lines {
+		clean := strings.Map(func(r rune) rune {
+			if unicode.IsGraphic(r) {
+				return r
+			}
+			return -1
+		}, line)
+		if len(clean) != len(line) {
+			fmt.Println("Invisible!")
+		}
+		// Pad the line to the maximum line length
+		output = append(output, line+strings.Repeat(" ", maxWidth-len(line)))
+	}
+	return output
+}
+
+/*
+Replaces a character at a given position in a string
+*/
+func replaceCharAt(source string, index int, newChar string) string {
+	if len(newChar) > 1 {
+		return source
+	}
+	return source[:index] + newChar + source[index+1:]
+}
+
+/*
 *
 
 	This function visually stacks TUI elements, allowing the
 	element on the bottom to show through the whitespace surrounding
-	the element on the top. For example:
-	XX
-	XX
-	stacked on top of
-	####
-	####
-	####
-	####
-	would yield
-	####
-	#XX#
-	#XX#
-	####
-	This returns an error if the top element is larger than the
-	bottom element
+	the element on the top in the resulting composite string. For example:
+	 TOP    BOTTOM  COMPOSITE
+
+	        #####   #####
+	 XXX    #####   #XXX#
+	 XXX  + ##### = #XXX#
+	 XXX    #####   #XXX#
+	        #####   #####
+
+	         ###     ###
+	XXXXX    ###    XXXXX
+	XXXXX +  ###  = XXXXX
+	XXXXX    ###    XXXXX
+	         ###     ###
 */
 func StackStrings(bottom string, top string) (string, error) {
 	topLines := strings.Split(top, "\n")
-	topWidth := len(slices.MaxFunc(topLines, func(a, b string) int {
-		return cmp.Compare(len(a), len(b))
-	}))
+	paddedTopLines := fillLinesToBoundingBox(topLines)
 	bottomLines := strings.Split(bottom, "\n")
-	bottomWidth := len(slices.MaxFunc(bottomLines, func(a, b string) int {
-		return cmp.Compare(len(a), len(b))
-	}))
-	if topWidth > bottomWidth || len(topLines) > len(bottomLines) {
-		return "", fmt.Errorf("failed to stack components because the top is larger than the bottom")
+	paddedBottomLines := fillLinesToBoundingBox(bottomLines)
+	if len(paddedTopLines) < 1 {
+		return strings.Join(paddedBottomLines, "\n"), nil
 	}
-	horizontalPadding := int((bottomWidth - topWidth) / 2)
-	verticalPadding := int((len(bottomLines) - len(topLines)) / 2)
-	var output []string
+	if len(paddedBottomLines) < 1 {
+		return strings.Join(paddedTopLines, "\n"), nil
+	}
+	topWidth := len(paddedTopLines[0])
+	bottomWidth := len(paddedBottomLines[0])
+	// Get the width and height of the composite string
+	fullWidth := max(topWidth, bottomWidth)
+	fullHeight := max(len(paddedTopLines), len(paddedBottomLines))
+	// Get the vertical and horizontal padding that the top and bottom strings will need to reach that width/height
+	horizontalPaddingTop := (fullWidth - topWidth) / 2
+	verticalPaddingTop := (fullHeight - len(paddedTopLines)) / 2
+	horizontalPaddingBottom := (fullWidth - bottomWidth) / 2
+	verticalPaddingBottom := (fullHeight - len(paddedBottomLines)) / 2
 
-	for i, line := range bottomLines {
-		// if this line contains more than whitespace in the top overlay
-		if i >= verticalPadding && i < verticalPadding+len(topLines) {
-			topLine := topLines[i-verticalPadding]
-			mergedLine := line[:horizontalPadding] + // the part of the bottom element with whitespace in front of it
-				topLine + // the line of the top element that gets stacked on top
-				line[horizontalPadding+len(topLine):] // the other part of the bottom element with whitespace in front of it
-			output = append(output, mergedLine)
-		} else {
-			output = append(output, line)
+	// composite will be the composite of the two stacked strings, with width=fullWidth and height=fullHeight
+	composite := make([]string, fullHeight)
+	// initialize composite as a 2D slice of whitespace strings
+	for l := range len(composite) {
+		composite[l] = strings.Repeat(" ", fullWidth)
+	}
+
+	for lineIdx, _ := range composite {
+		isInTopVerticalPadding := (lineIdx < verticalPaddingTop || // lineIdx is in the padding before the top string starts
+			lineIdx >= (len(paddedTopLines)+verticalPaddingTop)) // lineIdx is in the padding after the top string ends
+		isInBottomVerticalPadding := (lineIdx < verticalPaddingBottom || // lineIdx is in the padding before the bottom string starts
+			lineIdx >= (len(paddedBottomLines)+verticalPaddingBottom)) // lineIdx is in the padding after the bottom string ends
+		for charIdx := range fullWidth {
+			isInTopHorizontalPadding := (charIdx < horizontalPaddingTop ||
+				charIdx >= (len(paddedTopLines[0])+horizontalPaddingTop))
+			isInBottomHorizontalPadding := (charIdx < horizontalPaddingBottom ||
+				charIdx >= (len(paddedBottomLines[0])+horizontalPaddingBottom))
+			// if top string has a character here, use that one
+			if !isInTopHorizontalPadding && !isInTopVerticalPadding {
+				composite[lineIdx] = replaceCharAt(
+					composite[lineIdx],
+					charIdx,
+					string(topLines[lineIdx-verticalPaddingTop][charIdx-horizontalPaddingTop]),
+				)
+
+				// else if bottom string has a character here, use that one
+			} else if !isInBottomHorizontalPadding && !isInBottomVerticalPadding {
+				composite[lineIdx] = replaceCharAt(
+					composite[lineIdx],
+					charIdx,
+					string(bottomLines[lineIdx-verticalPaddingBottom][charIdx-horizontalPaddingBottom]),
+				)
+			}
+			// else skip this location (it's already whitespace in composite)
 		}
 	}
-	return strings.Join(output, "\n"), nil
+	return strings.Join(composite, "\n"), nil
 }
 
 func (m LinearContainerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -216,7 +283,7 @@ func (m LinearContainerModel) View() (s string) {
 	} else {
 		stacked, err := StackStrings(
 			views[0],
-			"####\n#  #\n#  #\n####",
+			views[1],
 		)
 		if err != nil {
 			panic(err)

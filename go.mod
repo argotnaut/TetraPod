@@ -1,6 +1,6 @@
 module pod/pod
 
-go 1.21.4
+go 1.22
 
 require (
 	github.com/charmbracelet/bubbles v0.18.0
