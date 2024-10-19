@@ -1,6 +1,8 @@
 module pod/pod
 
-go 1.21.4
+go 1.22.0
+
+toolchain go1.23.2
 
 require (
 	github.com/charmbracelet/bubbles v0.20.0
@@ -24,6 +26,7 @@ require (
 	github.com/charmbracelet/x/ansi v0.2.3 // indirect
 	github.com/charmbracelet/x/term v0.2.0 // indirect
 	github.com/fatih/color v1.14.1 // indirect
+	github.com/kevm/bubbleo v0.1.5 // indirect
 	github.com/mattn/go-colorable v0.1.13 // indirect
 )
 
