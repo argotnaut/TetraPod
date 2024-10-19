@@ -131,15 +131,14 @@ func NewPodcastItemDelegate() PodcastItemDelegate {
 }
 
 type PodcastList struct {
-	list   list.Model
-	choice string
+	list list.Model
 }
 
 func (m PodcastList) InitPodcastList(items []list.Item) tea.Model {
 	m.list = list.New(items, list.NewDefaultDelegate(), 50, 50)
 	delegate := NewPodcastItemDelegate()
 	m.list.SetDelegate(delegate)
-	m.list.Title = "Podcasts"
+	m.list.SetShowTitle(false)
 	return m
 }
 
