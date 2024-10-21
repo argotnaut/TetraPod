@@ -4,6 +4,7 @@ import (
 	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/kevm/bubbleo/navstack"
+	"github.com/kevm/bubbleo/utils"
 )
 
 type PodcastSearchViewModel struct {
@@ -36,7 +37,7 @@ func (m PodcastSearchViewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					Title: selectedItem.(PodcastItem).Title(),
 					Model: newPodcastViewModel.GetPodcastViewModel(selectedItem.(PodcastItem)),
 				}
-				cmd := func() tea.Msg { return navstack.PushNavigation{Item: item} }
+				cmd := utils.Cmdize(navstack.PushNavigation{Item: item})
 				cmds = append(cmds, cmd)
 			}
 		}
