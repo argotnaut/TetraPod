@@ -3,7 +3,9 @@ package core
 import (
 	"fmt"
 	"os"
+	"regexp"
 	"runtime"
+	"strings"
 
 	"github.com/TylerBrock/colorjson"
 	"github.com/creack/pty"
@@ -62,4 +64,18 @@ func GetTerminalSize() (width int, height int, err error) {
 		}
 	}
 	return rows, cols, nil
+}
+
+func StripANSI(str string) string {
+	const ansi = "[\u001B\u009B][[\\]()#;?]*(?:(?:(?:[a-zA-Z\\d]*(?:;[a-zA-Z\\d]*)*)?\u0007)|(?:(?:\\d{1,4}(?:;\\d{0,4})*)?[\\dA-PRZcf-ntqry=><~]))"
+	return regexp.MustCompile(ansi).ReplaceAllString(str, "")
+}
+
+func StripInvisible(str string) string {
+	return strings.Map(func(r rune) rune {
+		if strings.ContainsRune("▄", r) {
+			return r
+		}
+		return -1
+	}, str)
 }

@@ -23,41 +23,43 @@ func (m *PodcastViewModel) GetPodcastViewModel(item PodcastItem) *PodcastViewMod
 		log.Fatalln(err.Error())
 	}
 	m.feed = feed
-	m.linearContainer = LinearContainerModel{}
-	m.linearContainer.SetDirection(HORIZONTAL)
+
 	podcastInfoViewModel := LinearContainerModel{}
 	podcastInfoViewModel.SetDirection(VERTICAL)
+	imageView := GetImageViewModel(m.feed.Image.URL, nil)
 	podcastInfoViewModel.ChildComponents = append(
 		podcastInfoViewModel.ChildComponents,
 		ChildComponent{
-			Model:        GetTextAreaModel(GetImage(m.feed.Image.URL, nil)),
+			Model:        imageView,
 			Behavior:     BOUNDED,
-			TargetWidth:  80,
-			TargetHeight: 80,
+			TargetWidth:  imageView.currentDimensions.width,
+			TargetHeight: imageView.currentDimensions.height,
 		},
-		ChildComponent{
-			Model:        GetTextAreaModel(m.feed.Description).WithWrapDimensions(80, 50),
-			Behavior:     BOUNDED,
-			TargetWidth:  80,
-			TargetHeight: 50,
-		},
+		// ChildComponent{
+		// 	Model:        GetTextAreaModel(m.feed.Description).WithWrapDimensions(80, 50),
+		// 	Behavior:     BOUNDED,
+		// 	TargetWidth:  80,
+		// 	TargetHeight: 50,
+		// },
 	)
 
 	episodesList := EpisodeList{}.InitEpisodeList(core.GetListItemsFromFeed(m.feed))
 
+	m.linearContainer = LinearContainerModel{}
+	m.linearContainer.SetDirection(HORIZONTAL)
 	m.linearContainer.ChildComponents = append(
 		m.linearContainer.ChildComponents,
 		ChildComponent{
 			Model:        podcastInfoViewModel,
 			Behavior:     BOUNDED,
-			TargetWidth:  80,
-			TargetHeight: 100,
+			TargetWidth:  imageView.currentDimensions.width,
+			TargetHeight: imageView.currentDimensions.height,
 		},
 		ChildComponent{
 			Model:        episodesList,
-			Behavior:     BOUNDED,
-			TargetWidth:  100,
-			TargetHeight: 100,
+			Behavior:     FILL,
+			TargetWidth:  80,
+			TargetHeight: 80,
 		},
 	)
 	terminalWidth, terminalHeight, err := term.GetSize(0)
