@@ -58,6 +58,7 @@ func init() {
 	rootCmd.AddCommand(alias.InitAliasCommand())
 	rootCmd.AddCommand(InitSearchCommand())
 	rootCmd.AddCommand(InitFeedCommand())
+	rootCmd.AddCommand(InitSubscribeCommand())
 
 	rootCmd.Flags().BoolP("welcome", "w", false, "Prints the "+APP_NAME+" welcome message")
 	rootCmd.Flags().BoolP("version", "v", false, "Prints the current version")
