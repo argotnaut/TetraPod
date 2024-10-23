@@ -41,6 +41,13 @@ func (m textAreaModel) Init() tea.Cmd {
 }
 
 func (m textAreaModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.wrapDimensions = Dimensions{
+			width:  min(nilOr(&m.wrapDimensions.width, msg.Width), msg.Width),
+			height: msg.Height,
+		}
+	}
 	return m, nil
 }
 

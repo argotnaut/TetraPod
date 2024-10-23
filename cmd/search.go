@@ -8,6 +8,7 @@ import (
 
 	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/kevm/bubbleo/navstack"
 	"github.com/spf13/cobra"
 )
 
@@ -42,37 +43,10 @@ func InitSearchCommand() *cobra.Command {
 				})
 			}
 
-			// m := tui.LinearContainerModel{}
-			// m.SetDirection(tui.HORIZONTAL)
-			// podcastList := tui.PodcastList{}
-			// m.ChildComponents = append(
-			// 	m.ChildComponents,
-			// 	tui.ChildComponent{
-			// 		Model:        podcastList.InitPodcastaList(items),
-			// 		Behavior:     tui.BOUNDED,
-			// 		TargetWidth:  50,
-			// 		TargetHeight: 100,
-			// 	},
-			// 	tui.ChildComponent{
-			// 		Model:        tui.GetTextAreaModel(tui.GetImage("https://image.simplecastcdn.com/images/0838eec6-85d9-4e04-824b-d59d3798a659/600ab59b-1833-4e5d-b757-50cf27a52b8c/3000x3000/adventure-zone-the-season-8-versus-dracula.jpg?aid=rss_feed")),
-			// 		Behavior:     tui.BOUNDED,
-			// 		TargetWidth:  80,
-			// 		TargetHeight: 100,
-			// 	},
-			// )
-			// terminalWidth, terminalHeight, err := term.GetSize(0)
-			// if err != nil {
-			// 	fmt.Printf("There was an issue trying to get the terminal size: %s\n", err.Error())
-			// 	return
-			// }
-			// m.ResizeChildComponents(tea.WindowSizeMsg{
-			// 	Width:  terminalWidth,
-			// 	Height: terminalHeight,
-			// })
-
-			m := tui.GetPodcastSearchViewModel(items)
-			// m := tui.PodcastList{}.InitPodcastList(items)
-			tea.NewProgram(m).Run()
+			s := tui.NewNavShell()
+			s.Breadcrumb.Styles.Delimiter = " 🦎 "
+			s.Navstack.Push(navstack.NavigationItem{Model: tui.GetPodcastSearchViewModel(items), Title: "Podcasts"})
+			tea.NewProgram(s, tea.WithAltScreen()).Run()
 		},
 	}
 
