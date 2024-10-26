@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"pod/pod/core"
 	"strings"
 
 	"github.com/creack/pty"
@@ -59,8 +60,7 @@ func decode(buf []byte) []image.Image {
 	if !mimetype.EqualsAny(mime.String(), allowed...) {
 		log.Println(string(buf))
 		log.Println(len(buf))
-		panic(fmt.Errorf("HERE"))
-		// log.Fatalf("invalid MIME type: %s", mime.String())
+		log.Fatalf("invalid MIME type: %s", mime.String())
 	}
 
 	frames := make([]image.Image, 0)
@@ -223,38 +223,41 @@ func escape(frames []image.Image) [][]string {
 	return escaped
 }
 
-func GetImage(URL string, scaleDivisor *int) string {
-	if strings.TrimSpace(URL) == "" {
-		return ""
+func GetScaledImage(image []byte, scaleDivisor *int) string {
+	output := escape(scale(decode(image), max(core.NilOr[int](scaleDivisor, 1), 1)))
+	if len(image) < 1 {
+		return "[-]"
 	}
+	return strings.Join(output[0], "")
+}
 
-	divisor := 1
-	if scaleDivisor != nil {
-		divisor = *scaleDivisor
-	}
+func GetImageBytesFromURL(URL string) ([]byte, error) {
 	var resBody []byte
+	if strings.TrimSpace(URL) == "" {
+		return resBody, fmt.Errorf("url was empty")
+	}
 	req, err := http.NewRequest(http.MethodGet, URL, nil)
 	if err != nil {
-		fmt.Printf("client: could not create request: %s\n", err.Error())
-		os.Exit(1)
+		return nil, fmt.Errorf("client: could not create request: %s", err.Error())
 	}
 	req.Header.Set("User-Agent", "")
 
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
-		fmt.Printf("client: error making http request: %s\n", err)
-		os.Exit(1)
+		return nil, fmt.Errorf("client: error making http request: %s", err)
 	}
 	resBody, err = io.ReadAll(res.Body)
 	if err != nil {
-		fmt.Printf("client: could not read response body: %s\n", err)
+		return nil, fmt.Errorf("client: could not read response body: %s", err)
 	}
+	return resBody, nil
+}
 
-	image := escape(scale(decode(resBody), divisor))
-	if len(image) < 1 {
-		return "[-]"
+func GetImage(URL string, scaleDivisor *int) (string, error) {
+	imageBytes, err := GetImageBytesFromURL(URL)
+	if err != nil {
+		return "", err
 	}
-
-	return strings.Join(image[0], "")
+	return GetScaledImage(imageBytes, scaleDivisor), nil
 	// return strings.TrimSuffix(strings.Join(image[0], ""), "\n")
 }

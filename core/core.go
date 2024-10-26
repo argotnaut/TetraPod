@@ -79,3 +79,10 @@ func StripInvisible(str string) string {
 		return -1
 	}, str)
 }
+
+func NilOr[T any](ptr *T, alt T) T {
+	if ptr == nil {
+		return alt
+	}
+	return *ptr
+}
