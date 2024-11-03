@@ -64,9 +64,7 @@ func init() {
 	rootCmd.Flags().BoolP("version", "v", false, "Prints the current version")
 	rootCmd.Flags().BoolP("start", "s", false, "Starts the podcast player in a background process")
 	rootCmd.Flags().BoolP("stop", "S", false, "Stops the podcast player and kills the background process")
-	rootCmd.Flags().BoolP("play", "p", false, "Plays the currently paused podcast")
-	rootCmd.Flags().BoolP("pause", "P", false, "Pauses the currently playing podcast")
-	rootCmd.Flags().BoolP("toggle", "t", false, "Toggles the play/pause state of the current podcast")
+	rootCmd.Flags().BoolP("play-pause", "p", false, "Toggles the play/pause state of the current podcast")
 }
 
 func Execute() {

@@ -6,7 +6,7 @@ import (
 
 type CurrentDefaults struct {
 	NowPlayingPodcast models.Podcast `toml:"nowPlayingPodcast"` // The podcast that is currently being played
-	CurrentPosition   int            `toml:"val2"`              // The position (in milliseconds) in the currently playing podcast
+	CurrentPosition   int            `toml:"currentPosition"`              // The position (in milliseconds) in the currently playing podcast
 }
 
 func GetDefaultCurrentDefaults() CurrentDefaults {

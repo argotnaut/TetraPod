@@ -131,15 +131,14 @@ func NewPodcastItemDelegate() PodcastItemDelegate {
 }
 
 type PodcastList struct {
-	list   list.Model
-	choice string
+	list list.Model
 }
 
 func (m PodcastList) InitPodcastList(items []list.Item) tea.Model {
-	m.list = list.New(items, list.NewDefaultDelegate(), 0, 0)
+	m.list = list.New(items, list.NewDefaultDelegate(), 50, 50)
 	delegate := NewPodcastItemDelegate()
 	m.list.SetDelegate(delegate)
-	m.list.Title = "Podcasts"
+	m.list.SetShowTitle(false)
 	return m
 }
 
@@ -155,12 +154,12 @@ func (m PodcastList) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.WindowSizeMsg:
 		h, v := docStyle.GetFrameSize()
-		titleHeight := lipgloss.Height(m.list.Styles.TitleBar.Render(m.list.Title))
-		statusBarHeight := lipgloss.Height(m.list.Styles.StatusBar.Render(""))
-		helpHeight := lipgloss.Height(m.list.Styles.HelpStyle.Render(m.list.Help.View(m.list)))
+		// titleHeight := lipgloss.Height(m.list.Styles.TitleBar.Render(m.list.Title))
+		// statusBarHeight := lipgloss.Height(m.list.Styles.StatusBar.Render(""))
+		// helpHeight := lipgloss.Height(m.list.Styles.HelpStyle.Render(m.list.Help.View(m.list)))
 		m.list.SetSize(
 			msg.Width-h,
-			msg.Height-v-titleHeight-statusBarHeight-helpHeight,
+			msg.Height-v,
 		)
 	}
 
