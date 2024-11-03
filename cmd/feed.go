@@ -28,7 +28,6 @@ func InitFeedCommand() *cobra.Command {
 				log.Fatal("There was an error getting the podcast name: " + err.Error())
 			}
 
-			var feedLink string
 			if podcastName != "" {
 				// check the local database for known podcasts with this name
 				// if none are found, query the api and use the first value there

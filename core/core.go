@@ -1,8 +1,17 @@
 package core
 
 import (
+	"fmt"
+	"os"
+	"regexp"
+	"runtime"
+	"strings"
+
 	"github.com/TylerBrock/colorjson"
+	"github.com/creack/pty"
 	"github.com/fatih/color"
+	"github.com/mattn/go-isatty"
+	"github.com/nsf/termbox-go"
 	"github.com/spf13/cobra"
 )
 
@@ -32,4 +41,52 @@ func GetColorJSONFormatter() *colorjson.Formatter {
 	f.BoolColor = color.New(color.Attribute(96))
 	f.NumberColor = color.New(color.Attribute(95))
 	return f
+}
+
+func GetTerminalSize() (width int, height int, err error) {
+	cols := 80
+	rows := 24
+
+	OperatingSystem := runtime.GOOS
+	switch OperatingSystem {
+	case "windows":
+		if err := termbox.Init(); err != nil {
+			panic(err)
+		}
+		w, h := termbox.Size()
+		termbox.Close()
+		return w, h, nil
+	default:
+		if isatty.IsTerminal(os.Stdout.Fd()) {
+			if rows, cols, err = pty.Getsize(os.Stdout); err != nil {
+				return -1, -1, fmt.Errorf("failed to get the terminal size: %v", err)
+			}
+		}
+	}
+	return rows, cols, nil
+}
+
+func StripANSI(str string) string {
+	const ansi = "[\u001B\u009B][[\\]()#;?]*(?:(?:(?:[a-zA-Z\\d]*(?:;[a-zA-Z\\d]*)*)?\u0007)|(?:(?:\\d{1,4}(?:;\\d{0,4})*)?[\\dA-PRZcf-ntqry=><~]))"
+	return regexp.MustCompile(ansi).ReplaceAllString(str, "")
+}
+
+func RawLen(str string) int {
+	return len([]rune(str))
+}
+
+func StripInvisible(str string) string {
+	return strings.Map(func(r rune) rune {
+		if strings.ContainsRune("▄", r) {
+			return r
+		}
+		return -1
+	}, str)
+}
+
+func NilOr[T any](ptr *T, alt T) T {
+	if ptr == nil {
+		return alt
+	}
+	return *ptr
 }
