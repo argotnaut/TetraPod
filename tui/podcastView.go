@@ -56,7 +56,7 @@ func (m *PodcastViewModel) GetPodcastViewModel(item PodcastItem) *PodcastViewMod
 		},
 		ChildComponent{
 			Model:        episodesList,
-			Behavior:     EXPAND,
+			Behavior:     BOUNDED,
 			TargetWidth:  80,
 			TargetHeight: 80,
 		},
