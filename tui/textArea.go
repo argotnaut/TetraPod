@@ -31,7 +31,7 @@ type textAreaModel struct {
 func (m textAreaModel) WithWrapDimensions(width int, height int) textAreaModel {
 	m.wrapDimensions = Dimensions{
 		width:  width,
-		height: int(math.Max(1, float64(height))),
+		height: max(1, height),
 	}
 	return m
 }

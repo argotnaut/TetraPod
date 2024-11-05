@@ -155,13 +155,15 @@ func (m *LinearContainerModel) ResizeChildComponents(msg tea.WindowSizeMsg) tea.
 	var evenShareSize int
 	for _, idx := range variableIndices {
 		// get the size of an even share of the remaining space
-		evenShareSize = remainingSize / len(variableIndices[idx:])
+		evenShareSize = int(remainingSize / len(m.ChildComponents[idx:]))
 		// if this child component's is BOUNDED && its target size <= size of an even share
 		targetSize := m.ChildComponents[idx].getTargetSize(*m)
 		if m.ChildComponents[idx].Behavior == BOUNDED && targetSize <= evenShareSize {
 			// set it's size to it's target size
 			cmd := m.setChildToTargetSize(idx, msg, evenShareSize)
 			cmds = append(cmds, cmd)
+			// update the remaining size
+			remainingSize = max(0, remainingSize-evenShareSize)
 		} else {
 			// add this index to the list of remaining child component indices to be resized
 			remainingIndices = append(remainingIndices, idx)
@@ -313,12 +315,12 @@ func (m LinearContainerModel) View() (s string) {
 	}
 	if m.direction == HORIZONTAL {
 		return lipgloss.JoinHorizontal(
-			lipgloss.Top,
+			lipgloss.Bottom,
 			views...,
 		)
 	} else if m.direction == VERTICAL {
 		return lipgloss.JoinVertical(
-			lipgloss.Top,
+			lipgloss.Bottom,
 			views...,
 		)
 	} else {

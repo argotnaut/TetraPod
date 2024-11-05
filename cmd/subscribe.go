@@ -32,19 +32,8 @@ func InitSubscribeCommand() *cobra.Command {
 						nil,
 					),
 					Behavior:     tui.BOUNDED,
-					TargetWidth:  50,
-					TargetHeight: 50,
-				},
-				tui.ChildComponent{
-					Model: tui.GetPlaceholderModel(
-						&color3,
-						nil,
-						nil,
-						nil,
-					),
-					Behavior:     tui.BOUNDED,
-					TargetWidth:  35,
-					TargetHeight: 35,
+					TargetWidth:  4,
+					TargetHeight: 2,
 				},
 				tui.ChildComponent{
 					Model: tui.GetPlaceholderModel(
@@ -53,9 +42,20 @@ func InitSubscribeCommand() *cobra.Command {
 						nil,
 						nil,
 					),
-					Behavior:     tui.EXPAND,
-					TargetWidth:  20,
-					TargetHeight: 20,
+					Behavior:     tui.FIXED,
+					TargetWidth:  8,
+					TargetHeight: 4,
+				},
+				tui.ChildComponent{
+					Model: tui.GetPlaceholderModel(
+						&color3,
+						nil,
+						nil,
+						nil,
+					),
+					Behavior:     tui.FIXED,
+					TargetWidth:  16,
+					TargetHeight: 8,
 				},
 			)
 			tea.NewProgram(podcastInfoViewModel).Run()
