@@ -72,6 +72,7 @@ func StripANSI(str string) string {
 }
 
 func RawLen(str string) int {
+	// NOTE: might be more correct to use lipgloss.Width()
 	return len([]rune(str))
 }
 
@@ -89,4 +90,8 @@ func NilOr[T any](ptr *T, alt T) T {
 		return alt
 	}
 	return *ptr
+}
+
+func ClampInt(input int, minimum int, maximum int) int {
+	return max(minimum, min(input, maximum))
 }
