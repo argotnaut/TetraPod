@@ -6,8 +6,6 @@ import (
 	"slices"
 	"strings"
 
-	"sort"
-
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
@@ -19,31 +17,27 @@ const (
 )
 
 type ChildComponent struct {
-	Model tea.Model
-	/*
-		The `behavior` field marks each component as having one of the following
-		resizing behaviors (they get laid out in this order):
-		  1. FIXED - The width/height of these components will always be set to the value specified in `targetWidth`/`targetHeight`
-		  2. BOUNDED - These components will try to keep the width/height specified in `targetWidth`/`targetHeight`,
-		  			  but can be as small as specified by `minimumWidth`/`minimumHeight`
-		  3. EXPAND - The components will try to fill all remaining space, but can shrink if there's not enough
-	*/
-	Behavior int
-	/*
-		Priority determines the order in which child components will get resized
-	*/
+	Model         tea.Model
 	Priority      int
-	TargetWidth   int
+	MaximumWidth  int
 	MinimumWidth  int
-	TargetHeight  int
+	MaximumHeight int
 	MinimumHeight int
 }
 
-func (m *ChildComponent) getTargetSize(lc LinearContainerModel) int {
+func (m *ChildComponent) getMaximumSize(lc LinearContainerModel) int {
 	if lc.IsHorizontal() {
-		return m.TargetWidth
+		return m.MaximumWidth
 	} else {
-		return m.TargetHeight
+		return m.MaximumHeight
+	}
+}
+
+func (m *ChildComponent) getMinimumSize(lc LinearContainerModel) int {
+	if lc.IsHorizontal() {
+		return m.MinimumWidth
+	} else {
+		return m.MinimumHeight
 	}
 }
 
@@ -77,105 +71,129 @@ func (m *LinearContainerModel) IsHorizontal() bool {
 	return m.direction == HORIZONTAL
 }
 
-func (m *LinearContainerModel) setChildToTargetSize(childIdx int, msg tea.WindowSizeMsg, newSize int) tea.Cmd {
-	var cmd tea.Cmd
+func (m *LinearContainerModel) GetChild(idx int) *ChildComponent {
+	return &m.ChildComponents[idx]
+}
+
+func (m *LinearContainerModel) GetSize(msg tea.WindowSizeMsg) int {
+	if m.IsHorizontal() {
+		return msg.Width
+	} else {
+		return msg.Height
+	}
+}
+
+func (m *LinearContainerModel) getNewChildSize(childIdx int, msg tea.WindowSizeMsg, newSize int) tea.WindowSizeMsg {
 	newMsg := msg
 	if m.IsHorizontal() {
-		newMsg.Height = min(msg.Height, m.ChildComponents[childIdx].TargetHeight)
-		newMsg.Width = newSize
+		newMsg.Height = core.ClampInt(
+			msg.Height,
+			m.ChildComponents[childIdx].MinimumHeight,
+			m.ChildComponents[childIdx].MaximumHeight,
+		)
+		newMsg.Width = core.ClampInt(
+			newSize,
+			m.ChildComponents[childIdx].MinimumWidth,
+			m.ChildComponents[childIdx].MaximumWidth,
+		)
 	} else {
-		newMsg.Width = min(msg.Width, m.ChildComponents[childIdx].TargetWidth)
-		newMsg.Height = newSize
+		newMsg.Width = core.ClampInt(
+			msg.Width,
+			m.ChildComponents[childIdx].MinimumWidth,
+			m.ChildComponents[childIdx].MaximumWidth,
+		)
+		newMsg.Height = core.ClampInt(
+			newSize,
+			m.ChildComponents[childIdx].MinimumHeight,
+			m.ChildComponents[childIdx].MaximumHeight,
+		)
 	}
-	model, cmd := m.ChildComponents[childIdx].Model.Update(newMsg)
-	m.ChildComponents[childIdx].Model = model
-	return cmd
+	return newMsg
 }
 
-func (m *LinearContainerModel) SizeFixedComponents(msg tea.WindowSizeMsg) ([]tea.Cmd, tea.WindowSizeMsg) {
-	// Get all the fixed size child components
-	fixedComponentIndices := []int{}
-	for i := range m.ChildComponents {
-		if m.ChildComponents[i].Behavior == FIXED {
-			fixedComponentIndices = append(fixedComponentIndices, i)
-		}
-	}
-	var cmds []tea.Cmd
-	totalSizeMsg := tea.WindowSizeMsg{Height: 0, Width: 0}
-	for _, idx := range fixedComponentIndices {
-		// Calculate the new size values to send to the component's Update function
-		newMsg := tea.WindowSizeMsg{
-			Height: m.ChildComponents[idx].TargetHeight,
-			Width:  m.ChildComponents[idx].TargetWidth,
-		}
-		// Update the total size of the fixed components in this container
-		// (this is used to tell variable-sized components how much room is left for them)
-		if m.IsHorizontal() {
-			totalSizeMsg.Width += newMsg.Width
-			// in this case, only the maximum childComponent height contributes to the container's height
-			totalSizeMsg.Height = max(totalSizeMsg.Height, newMsg.Height)
-		} else if m.IsVertical() {
-			totalSizeMsg.Height += newMsg.Height
-			// in this case, only the maximum childComponent width contributes to the container's width
-			totalSizeMsg.Width = max(totalSizeMsg.Width, newMsg.Width)
-		}
-		// Send the new dimensions to the component's update function
-		model, cmd := m.ChildComponents[idx].Model.Update(newMsg)
-		m.ChildComponents[idx].Model = model
-		cmds = append(cmds, cmd)
-	}
-	return cmds, totalSizeMsg
-}
+// func (m *LinearContainerModel) SizeFixedComponents(msg tea.WindowSizeMsg) ([]tea.Cmd, tea.WindowSizeMsg) {
+// 	// Get all the fixed size child components
+// 	fixedComponentIndices := []int{}
+// 	for i := range m.ChildComponents {
+// 		if m.ChildComponents[i].Behavior == FIXED {
+// 			fixedComponentIndices = append(fixedComponentIndices, i)
+// 		}
+// 	}
+// 	var cmds []tea.Cmd
+// 	totalSizeMsg := tea.WindowSizeMsg{Height: 0, Width: 0}
+// 	for _, idx := range fixedComponentIndices {
+// 		// Calculate the new size values to send to the component's Update function
+// 		newMsg := tea.WindowSizeMsg{
+// 			Height: m.ChildComponents[idx].TargetHeight,
+// 			Width:  m.ChildComponents[idx].TargetWidth,
+// 		}
+// 		// Update the total size of the fixed components in this container
+// 		// (this is used to tell variable-sized components how much room is left for them)
+// 		if m.IsHorizontal() {
+// 			totalSizeMsg.Width += newMsg.Width
+// 			// in this case, only the maximum childComponent height contributes to the container's height
+// 			totalSizeMsg.Height = max(totalSizeMsg.Height, newMsg.Height)
+// 		} else if m.IsVertical() {
+// 			totalSizeMsg.Height += newMsg.Height
+// 			// in this case, only the maximum childComponent width contributes to the container's width
+// 			totalSizeMsg.Width = max(totalSizeMsg.Width, newMsg.Width)
+// 		}
+// 		// Send the new dimensions to the component's update function
+// 		model, cmd := m.ChildComponents[idx].Model.Update(newMsg)
+// 		m.ChildComponents[idx].Model = model
+// 		cmds = append(cmds, cmd)
+// 	}
+// 	return cmds, totalSizeMsg
+// }
 
 func (m *LinearContainerModel) ResizeChildComponents(msg tea.WindowSizeMsg) tea.Cmd {
-	var cmds []tea.Cmd
-	var sizeOfFixedSizeComponents tea.WindowSizeMsg
-	cmds, sizeOfFixedSizeComponents = m.SizeFixedComponents(msg)
-	// Evenly divide the remaining space among the variable-size components
-	var remainingSize int
-	if m.IsHorizontal() {
-		remainingSize = msg.Width - sizeOfFixedSizeComponents.Width
-	} else {
-		remainingSize = msg.Height - sizeOfFixedSizeComponents.Height
-	}
-	// get the variable-size child components' indices
-	variableIndices := []int{}
-	for i := range m.ChildComponents {
-		if m.ChildComponents[i].Behavior != FIXED {
-			variableIndices = append(variableIndices, i)
+	// holds the sizes of every component that's getting resized (update this every time they change)
+	var sizes []tea.WindowSizeMsg
+	// holds the indices of the remaining components that can still grow
+	var growableComponents []int
+	// keeps track of how much space remains unclaimed by the growing components
+	remainingSpace := m.GetSize(msg)
+
+	// set every component to its minimum width
+	for i := range len(m.ChildComponents) {
+		newSize := m.getNewChildSize(i, msg, m.GetChild(i).getMinimumSize(*m))
+		sizes = append(sizes, newSize)
+		// if the component can still grow
+		if m.GetSize(newSize) < m.GetChild(i).getMaximumSize(*m) {
+			// add it to the list of growable components
+			growableComponents = append(growableComponents, i)
 		}
-	}
-	// sort the remaining child components' indices in order of ascending target size
-	sort.Slice(variableIndices, func(a, b int) bool {
-		return m.ChildComponents[variableIndices[a]].getTargetSize(*m) <
-			m.ChildComponents[variableIndices[b]].getTargetSize(*m)
-	})
-	// iterate over the list of indices
-	var remainingIndices []int
-	var evenShareSize int
-	for _, idx := range variableIndices {
-		// get the size of an even share of the remaining space
-		evenShareSize = int(remainingSize / len(m.ChildComponents[idx:]))
-		// if this child component's is BOUNDED && its target size <= size of an even share
-		targetSize := m.ChildComponents[idx].getTargetSize(*m)
-		if m.ChildComponents[idx].Behavior == BOUNDED && targetSize <= evenShareSize {
-			// set it's size to it's target size
-			cmd := m.setChildToTargetSize(idx, msg, evenShareSize)
-			cmds = append(cmds, cmd)
-			// update the remaining size
-			remainingSize = max(0, remainingSize-evenShareSize)
-		} else {
-			// add this index to the list of remaining child component indices to be resized
-			remainingIndices = append(remainingIndices, idx)
-		}
-	}
-	// iterate over the remaining child components' indices
-	for _, idx := range remainingIndices {
-		// set this child component's size to an even share of the remaining space
-		cmd := m.setChildToTargetSize(idx, msg, evenShareSize)
-		cmds = append(cmds, cmd)
+		// update the remaining space
+		remainingSpace = max(0, remainingSpace-m.GetSize(newSize))
 	}
 
+	evenShare := remainingSpace
+	// while there's more space remaining && there are any components left that can grow
+	for evenShare > 0 && len(growableComponents) > 0 {
+		// get the size of an even portion of the remaining space
+		evenShare := remainingSpace / len(growableComponents)
+		// grow each growable component by an even portion of the remaining space
+		for _, i := range growableComponents {
+			// set this component's size to its_current_size + size_of_an_even_portion
+			newSize := m.getNewChildSize(i, msg, m.GetSize(sizes[i])+evenShare)
+			// update the remaining space
+			amountGrown := m.GetSize(newSize) - m.GetSize(sizes[i])
+			remainingSpace = max(0, remainingSpace-amountGrown)
+			sizes[i] = newSize
+		}
+		// remove the components that can't grow anymore from growableComponents
+		growableComponents = slices.DeleteFunc(growableComponents, func(childIdx int) bool {
+			return m.GetSize(sizes[childIdx]) >= m.GetChild(childIdx).getMaximumSize(*m)
+		})
+	}
+
+	// set all child components that got resized to their new sizes
+	var cmds []tea.Cmd
+	for i := range len(sizes) {
+		model, cmd := m.GetChild(i).Model.Update(sizes[i])
+		m.ChildComponents[i].Model = model
+		cmds = append(cmds, cmd)
+	}
 	return tea.Batch(cmds...)
 }
 

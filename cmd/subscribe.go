@@ -31,9 +31,10 @@ func InitSubscribeCommand() *cobra.Command {
 						nil,
 						nil,
 					),
-					Behavior:     tui.BOUNDED,
-					TargetWidth:  4,
-					TargetHeight: 2,
+					MinimumWidth:  4,
+					MaximumWidth:  8,
+					MinimumHeight: 2,
+					MaximumHeight: 4,
 				},
 				tui.ChildComponent{
 					Model: tui.GetPlaceholderModel(
@@ -42,9 +43,10 @@ func InitSubscribeCommand() *cobra.Command {
 						nil,
 						nil,
 					),
-					Behavior:     tui.FIXED,
-					TargetWidth:  8,
-					TargetHeight: 4,
+					MinimumWidth:  8,
+					MaximumWidth:  16,
+					MinimumHeight: 4,
+					MaximumHeight: 8,
 				},
 				tui.ChildComponent{
 					Model: tui.GetPlaceholderModel(
@@ -53,9 +55,10 @@ func InitSubscribeCommand() *cobra.Command {
 						nil,
 						nil,
 					),
-					Behavior:     tui.FIXED,
-					TargetWidth:  16,
-					TargetHeight: 8,
+					MinimumWidth:  16,
+					MaximumWidth:  32,
+					MinimumHeight: 8,
+					MaximumHeight: 16,
 				},
 			)
 			tea.NewProgram(podcastInfoViewModel).Run()
