@@ -26,22 +26,6 @@ func (m *PodcastViewModel) GetPodcastViewModel(item PodcastItem) *PodcastViewMod
 	podcastInfoViewModel := LinearContainerModel{}
 	podcastInfoViewModel.SetDirection(VERTICAL)
 	imageView := GetImageViewModel(m.feed.Image.URL, nil)
-	podcastInfoViewModel.ChildComponents = append(
-		podcastInfoViewModel.ChildComponents,
-		ChildComponent{
-			Model:         imageView,
-			MaximumWidth:  imageView.currentDimensions.width,
-			MaximumHeight: imageView.currentDimensions.height,
-			MinimumWidth:  imageView.currentDimensions.width,
-			MinimumHeight: imageView.currentDimensions.height,
-		},
-		// ChildComponent{
-		// 	Model:        GetTextAreaModel(m.feed.Description).WithWrapDimensions(80, 50),
-		// 	Behavior:     BOUNDED,
-		// 	TargetWidth:  80,
-		// 	TargetHeight: 50,
-		// },
-	)
 
 	episodesList := EpisodeList{}.InitEpisodeList(core.GetListItemsFromFeed(m.feed))
 
@@ -50,18 +34,18 @@ func (m *PodcastViewModel) GetPodcastViewModel(item PodcastItem) *PodcastViewMod
 	m.linearContainer.ChildComponents = append(
 		m.linearContainer.ChildComponents,
 		ChildComponent{
-			Model:         podcastInfoViewModel,
+			Model:         imageView,
 			MaximumWidth:  imageView.currentDimensions.width,
 			MaximumHeight: imageView.currentDimensions.height,
-			MinimumWidth:  imageView.currentDimensions.width,
-			MinimumHeight: imageView.currentDimensions.height,
+			MinimumWidth:  20,
+			MinimumHeight: 10,
 		},
 		ChildComponent{
 			Model:         episodesList,
 			MaximumWidth:  80,
 			MaximumHeight: 80,
 			MinimumWidth:  40,
-			MinimumHeight: 40,
+			MinimumHeight: 10,
 		},
 	)
 	terminalWidth, terminalHeight, err := core.GetTerminalSize()

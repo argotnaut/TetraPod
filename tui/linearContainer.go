@@ -2,8 +2,6 @@ package tui
 
 import (
 	"cmp"
-	"fmt"
-	"log"
 	"math"
 	"pod/pod/core"
 	"slices"
@@ -177,7 +175,6 @@ func (m *LinearContainerModel) ResizeChildComponents(msg tea.WindowSizeMsg) tea.
 		evenShare = int(math.Ceil(float64(remainingSpace) / float64(len(growableComponents))))
 		// grow each growable component by an even portion of the remaining space
 		for _, i := range growableComponents {
-			log.Println("Growing component index " + fmt.Sprint(i))
 			// set this component's size to its_current_size + size_of_an_even_portion
 			newSize := m.getNewChildSize(i, msg, m.GetSize(sizes[i])+evenShare)
 			// update the remaining space
@@ -185,13 +182,10 @@ func (m *LinearContainerModel) ResizeChildComponents(msg tea.WindowSizeMsg) tea.
 			remainingSpace = max(0, remainingSpace-amountGrown)
 			sizes[i] = newSize
 		}
-		log.Println("evenshare: " + fmt.Sprint(evenShare) + ", remainingSpace: " + fmt.Sprint(remainingSpace))
-		log.Printf("growableComponents before removal: %+v\n", growableComponents)
 		// remove the components that can't grow anymore from growableComponents
 		growableComponents = slices.DeleteFunc(growableComponents, func(childIdx int) bool {
 			return m.GetSize(sizes[childIdx]) >= m.GetChild(childIdx).getMaximumSize(*m)
 		})
-		log.Printf("growableComponents after removal: %+v\n", growableComponents)
 	}
 
 	// set all child components that got resized to their new sizes
@@ -340,12 +334,12 @@ func (m LinearContainerModel) View() (s string) {
 	}
 	if m.direction == HORIZONTAL {
 		return lipgloss.JoinHorizontal(
-			lipgloss.Bottom,
+			lipgloss.Top,
 			views...,
 		)
 	} else if m.direction == VERTICAL {
 		return lipgloss.JoinVertical(
-			lipgloss.Bottom,
+			lipgloss.Top,
 			views...,
 		)
 	} else {
