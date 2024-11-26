@@ -11,6 +11,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/exp/term/ansi"
+	"github.com/k3a/html2text"
 )
 
 type EpisodeItemDelegate struct {
@@ -39,7 +40,7 @@ func (d EpisodeItemDelegate) Render(w io.Writer, m list.Model, index int, item l
 
 	if i, ok := item.(core.Episode); ok {
 		title = i.Title()
-		desc = i.Description()
+		desc = html2text.HTML2Text(i.Description())
 	} else {
 		return
 	}
@@ -54,7 +55,7 @@ func (d EpisodeItemDelegate) Render(w io.Writer, m list.Model, index int, item l
 	title = ansi.Truncate(title, textWidth, ellipsis)
 	if d.ShowDescription {
 		var lines []string
-		for i, line := range strings.Split(desc, "\n") {
+		for i, line := range strings.Split(desc, "\r\n") {
 			if i >= d.height-1 {
 				break
 			}

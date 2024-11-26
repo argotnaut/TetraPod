@@ -26,6 +26,7 @@ require (
 	github.com/charmbracelet/x/ansi v0.2.3 // indirect
 	github.com/charmbracelet/x/term v0.2.0 // indirect
 	github.com/fatih/color v1.14.1 // indirect
+	github.com/k3a/html2text v1.2.1 // indirect
 	github.com/kevm/bubbleo v0.1.5 // indirect
 	github.com/mattn/go-colorable v0.1.13 // indirect
 )
