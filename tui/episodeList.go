@@ -126,16 +126,22 @@ func NewEpisodeItemDelegate() EpisodeItemDelegate {
 }
 
 type EpisodeList struct {
-	list   list.Model
-	choice string
+	list list.Model
 }
 
-func (m EpisodeList) InitEpisodeList(items []list.Item) tea.Model {
+func (m *EpisodeList) GetList() *list.Model {
+	return &(m.list)
+}
+
+func (m *EpisodeList) CurrentIndex() int {
+	return m.list.Index()
+}
+
+func (m *EpisodeList) InitEpisodeList(items []list.Item) {
 	m.list = list.New(items, list.NewDefaultDelegate(), 50, 50)
 	delegate := NewEpisodeItemDelegate()
 	m.list.SetDelegate(delegate)
 	m.list.Title = "Episodes"
-	return m
 }
 
 func (m EpisodeList) Init() tea.Cmd {

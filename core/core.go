@@ -10,6 +10,7 @@ import (
 	"github.com/TylerBrock/colorjson"
 	"github.com/creack/pty"
 	"github.com/fatih/color"
+	"github.com/k3a/html2text"
 	"github.com/mattn/go-isatty"
 	"github.com/nsf/termbox-go"
 	"github.com/spf13/cobra"
@@ -94,4 +95,8 @@ func NilOr[T any](ptr *T, alt T) T {
 
 func ClampInt(input int, minimum int, maximum int) int {
 	return max(minimum, min(input, maximum))
+}
+
+func HTML2Text(input string) string {
+	return strings.ReplaceAll(html2text.HTML2Text(input), "\r\n", "\n")
 }
