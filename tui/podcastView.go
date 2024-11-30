@@ -6,17 +6,17 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/kevm/bubbleo/navstack"
+	"github.com/kevm/bubbleo/utils"
 	"github.com/mmcdole/gofeed"
 )
 
 type PodcastViewModel struct {
-	image           string
 	feed            gofeed.Feed
 	linearContainer LinearContainerModel
+	episodeList     EpisodeList
 }
 
 func (m *PodcastViewModel) GetPodcastViewModel(item PodcastItem) *PodcastViewModel {
-	m.image = item.Art
 	feed, err := core.GetPodcastFeed(item.FeedUrl)
 	if err != nil {
 		log.Fatalln(err.Error())
@@ -27,7 +27,9 @@ func (m *PodcastViewModel) GetPodcastViewModel(item PodcastItem) *PodcastViewMod
 	podcastInfoViewModel.SetDirection(VERTICAL)
 	imageView := GetImageViewModel(m.feed.Image.URL, nil)
 
-	episodesList := EpisodeList{}.InitEpisodeList(core.GetListItemsFromFeed(m.feed))
+	newEpisodeList := EpisodeList{}
+	newEpisodeList.InitEpisodeList(core.GetListItemsFromFeed(m.feed))
+	m.episodeList = newEpisodeList
 
 	m.linearContainer = LinearContainerModel{}
 	m.linearContainer.SetDirection(HORIZONTAL)
@@ -41,7 +43,7 @@ func (m *PodcastViewModel) GetPodcastViewModel(item PodcastItem) *PodcastViewMod
 			MinimumHeight: 10,
 		},
 		ChildComponent{
-			Model:         episodesList,
+			Model:         m.episodeList,
 			MaximumWidth:  80,
 			MaximumHeight: 80,
 			MinimumWidth:  40,
@@ -75,8 +77,28 @@ func (m PodcastViewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, cmd
 		case "tab":
 			// play this episode and show the nowplaying view
+			selectedItem := m.episodeList.GetList().SelectedItem()
+			if selectedItem != nil {
+				nowPlayingViewModel := NowPlayingViewModel{}
+				selectedEpisode := m.feed.Items[(m.episodeList.list.Index())]
+				navStackItem := navstack.NavigationItem{
+					Title: selectedItem.(core.Episode).Title(),
+					Model: nowPlayingViewModel.GetNowPlayingViewModel(*selectedEpisode, &m.feed.Image.URL),
+				}
+				cmd := utils.Cmdize(navstack.PushNavigation{Item: navStackItem})
+				cmds = append(cmds, cmd)
+			}
 		}
 	}
+
+	// Update the episode list
+	var newList tea.Model
+	newList, cmd := m.episodeList.Update(msg)
+	newListModel, _ := newList.(EpisodeList)
+	m.episodeList = newListModel
+	cmds = append(cmds, cmd)
+
+	// Update the rest of the view
 	newLC, cmd := m.linearContainer.Update(msg)
 	m.linearContainer = newLC.(LinearContainerModel)
 	cmds = append(cmds, cmd)
