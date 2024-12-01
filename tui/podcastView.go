@@ -3,6 +3,7 @@ package tui
 import (
 	"log"
 	"pod/pod/core"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/kevm/bubbleo/navstack"
@@ -82,7 +83,7 @@ func (m PodcastViewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				nowPlayingViewModel := NowPlayingViewModel{}
 				selectedEpisode := m.feed.Items[(m.episodeList.list.Index())]
 				navStackItem := navstack.NavigationItem{
-					Title: selectedItem.(core.Episode).Title(),
+					Title: strings.ReplaceAll(selectedItem.(core.Episode).Title(), "\n", ""),
 					Model: nowPlayingViewModel.GetNowPlayingViewModel(*selectedEpisode, &m.feed.Image.URL),
 				}
 				cmd := utils.Cmdize(navstack.PushNavigation{Item: navStackItem})

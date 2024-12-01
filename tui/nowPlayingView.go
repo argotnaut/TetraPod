@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"log"
 	"pod/pod/core"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/kevm/bubbleo/navstack"
 	"github.com/mmcdole/gofeed"
 )
@@ -65,14 +65,15 @@ func (m *NowPlayingViewModel) GetNowPlayingViewModel(item gofeed.Item, imageURL 
 		},
 		ChildComponent{
 			Model:         GetTextAreaModel(core.HTML2Text(m.episodeInfo.Description)),
-			MaximumWidth:  120,
+			MaximumWidth:  1000,
 			MaximumHeight: imageView.currentDimensions.height,
 			MinimumWidth:  40,
 			MinimumHeight: 10,
 		},
 	)
 
-	color := lipgloss.NewStyle().Background(lipgloss.Color("245"))
+	newSeekBar := SeekBarModel{}.GetSeekBar(time.Minute * 2).WithPadding(2)
+
 	m.linearContainer = LinearContainerModel{}
 	m.linearContainer.SetDirection(VERTICAL)
 	m.linearContainer.ChildComponents = append(m.linearContainer.ChildComponents,
@@ -80,12 +81,12 @@ func (m *NowPlayingViewModel) GetNowPlayingViewModel(item gofeed.Item, imageURL 
 			Model:         episodeInfoViewModel,
 			MaximumWidth:  1000,
 			MaximumHeight: 1000,
-			MinimumWidth:  1000,
-			MinimumHeight: 1000,
+			MinimumWidth:  20,
+			MinimumHeight: 10,
 		},
 		// NOTE: placeholder for audio progress bar
 		ChildComponent{
-			Model:         GetPlaceholderModel(&color, nil, nil, nil),
+			Model:         newSeekBar,
 			MaximumWidth:  1000,
 			MaximumHeight: 3,
 			MinimumWidth:  10,
