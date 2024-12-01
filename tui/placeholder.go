@@ -8,6 +8,11 @@ import (
 	"golang.org/x/term"
 )
 
+type Dimensions struct {
+	width  int
+	height int
+}
+
 func nilOr(opt *int, alt int) int {
 	if opt == nil {
 		return alt

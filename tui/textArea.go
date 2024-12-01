@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"math"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -10,30 +9,14 @@ import (
 func GetTextAreaModel(message string) textAreaModel {
 	m := textAreaModel{
 		message: message,
-		wrapDimensions: Dimensions{
-			width:  math.MaxInt,
-			height: 1,
-		},
 	}
 	return m
-}
-
-type Dimensions struct {
-	width  int
-	height int
 }
 
 type textAreaModel struct {
-	message        string
-	wrapDimensions Dimensions
-}
-
-func (m textAreaModel) WithWrapDimensions(width int, height int) textAreaModel {
-	m.wrapDimensions = Dimensions{
-		width:  width,
-		height: max(1, height),
-	}
-	return m
+	message string
+	width   int
+	height  int
 }
 
 func (m textAreaModel) Init() tea.Cmd {
@@ -43,10 +26,8 @@ func (m textAreaModel) Init() tea.Cmd {
 func (m textAreaModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		m.wrapDimensions = Dimensions{
-			width:  min(nilOr(&m.wrapDimensions.width, msg.Width), msg.Width),
-			height: msg.Height,
-		}
+		m.width = msg.Width
+		m.height = msg.Height
 	}
 	return m, nil
 }
@@ -56,11 +37,11 @@ func (m textAreaModel) View() string {
 	// but, for the moment, it resorts to truncating the the string where it overflows
 	// the provided dimensions
 	lines := []string{}
-	for i := 0; i < len(m.message) && len(lines) <= m.wrapDimensions.height; i += m.wrapDimensions.width {
-		if (i + m.wrapDimensions.width) > len(m.message) {
+	for i := 0; i < len(m.message) && len(lines) <= m.height; i += m.width {
+		if (i + m.width) > len(m.message) {
 			lines = append(lines, m.message[i:])
 		} else {
-			lines = append(lines, m.message[i:i+m.wrapDimensions.width])
+			lines = append(lines, m.message[i:i+m.width])
 		}
 	}
 	return strings.Join(lines, "\n")
