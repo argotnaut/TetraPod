@@ -74,7 +74,7 @@ func InitFeedCommand() *cobra.Command {
 	}
 
 	feedCommand.Flags().StringVarP(&podcastName, "name", "n", "", "Displays a podcast's feed, given the podcast's name, first in the local database, then through the API")
-	feedCommand.Flags().StringVarP(&feedLink, "feed", "f", "", "Searches for a podcast with the given name")
+	feedCommand.Flags().StringVarP(&feedLink, "url", "u", "", "Displayes the feed from the given URL")
 	feedCommand.Flags().BoolVarP(&raw, "raw", "r", false, "Displays the raw data")
 
 	return feedCommand
