@@ -73,9 +73,20 @@ func (m SeekBarModel) View() string {
 	pad := strings.Repeat(" ", m.padding)
 	seekBarWidth := m.width - m.padding*2
 	playedPercent := float64(m.currentTime) / float64(m.duration)
-	playedSection := strings.Repeat("█", int(float64(seekBarWidth)*playedPercent))
-	unplayedSection := strings.Repeat("░", int(float64(seekBarWidth)*(1-playedPercent)))
-	return "\n" + pad + playedSection + unplayedSection + pad + "\n"
+	currentTimeString := m.currentTime.String()
+	durationString := (max(0, m.duration-m.currentTime)).String()
+	playedSectionLength := int(float64(seekBarWidth) * playedPercent)
+	spaceBetween := strings.Repeat(
+		" ",
+		seekBarWidth-len(currentTimeString)-len(durationString),
+	)
+	seekBarString := currentTimeString + spaceBetween + durationString
+	playedSection := seekBarString[:playedSectionLength]
+	unplayedSection := seekBarString[playedSectionLength:]
+	return "\n" + pad +
+		m.style.Reverse(true).Render(playedSection) +
+		m.style.Render(unplayedSection) +
+		pad + "\n"
 }
 
 func tickCmd() tea.Cmd {
