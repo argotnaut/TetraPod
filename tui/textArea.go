@@ -1,9 +1,8 @@
 package tui
 
 import (
-	"strings"
-
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 )
 
 func GetTextAreaModel(message string) textAreaModel {
@@ -33,16 +32,12 @@ func (m textAreaModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m textAreaModel) View() string {
-	// NOTE: In the future, the text wrapping could include marquis functionality
-	// but, for the moment, it resorts to truncating the the string where it overflows
-	// the provided dimensions
-	lines := []string{}
-	for i := 0; i < len(m.message) && len(lines) <= m.height; i += m.width {
-		if (i + m.width) > len(m.message) {
-			lines = append(lines, m.message[i:])
-		} else {
-			lines = append(lines, m.message[i:i+m.width])
-		}
-	}
-	return strings.Join(lines, "\n")
+	// // NOTE: In the future, the text wrapping could include marquis functionality
+	// // but, for the moment, it resorts to truncating the the string where it overflows
+	return lipgloss.DefaultRenderer().NewStyle().
+		Width(m.width).
+		Height(m.height).
+		PaddingLeft(2).
+		PaddingBottom(2).
+		Align(lipgloss.Left).Render(m.message)
 }
