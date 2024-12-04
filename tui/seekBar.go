@@ -48,8 +48,6 @@ type tickMsg time.Duration
 
 func (m SeekBarModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
-		return m, tea.Quit
 
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
