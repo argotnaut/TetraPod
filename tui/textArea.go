@@ -35,6 +35,14 @@ func GetTextAreaModel(message string) TextAreaModel {
 	return m
 }
 
+func (m *TextAreaModel) SetHeight(height int) {
+	m.height = height
+}
+
+func (m *TextAreaModel) SetWidth(width int) {
+	m.width = width
+}
+
 func (m TextAreaModel) WithMarqueePeriod(period time.Duration) TextAreaModel {
 	m.marqueePeriod = period
 	return m
