@@ -49,7 +49,11 @@ type LinearContainerModel struct {
 }
 
 func (m LinearContainerModel) Init() tea.Cmd {
-	return nil
+	var cmds []tea.Cmd
+	for _, child := range m.ChildComponents {
+		cmds = append(cmds, child.Model.Init())
+	}
+	return tea.Batch(cmds...)
 }
 
 func (m *LinearContainerModel) SetFocusIndex(focusIndex int) int {
@@ -272,7 +276,7 @@ func StackStrings(bottom string, top string) (string, error) {
 		composite[l] = strings.Repeat(" ", fullWidth)
 	}
 
-	for lineIdx, _ := range composite {
+	for lineIdx := range composite {
 		isInTopVerticalPadding := (lineIdx < verticalPaddingTop || // lineIdx is in the padding before the top string starts
 			lineIdx >= (len(paddedTopLines)+verticalPaddingTop)) // lineIdx is in the padding after the top string ends
 		isInBottomVerticalPadding := (lineIdx < verticalPaddingBottom || // lineIdx is in the padding before the bottom string starts
