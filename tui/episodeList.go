@@ -90,12 +90,17 @@ func (d EpisodeItemDelegate) Render(w io.Writer, m list.Model, index int, item l
 			title = lipgloss.StyleRunes(title, matchedRunes, matched, unmatched)
 		}
 		title = s.SelectedTitle.Render(title)
-		// // Show expanded description
-		// if i, ok := item.(core.Episode); ok {
-		// 	desc = GetTextAreaModel(
-		// 		i.Description(),
-		// 	).WithWrapDimensions(textWidth, 5).View()
-		// }
+		// Show expanded description
+		if i, ok := item.(core.Episode); ok {
+			desc = html2text.HTML2Text(i.Description())
+			desc = strings.ReplaceAll(desc, "\r\n", "\n")
+			tam := GetTextAreaModel(
+				desc,
+			)
+			tam.SetWidth(textWidth)
+			tam.SetHeight(min(5, lipgloss.Height(desc)))
+			desc = tam.View()
+		}
 		desc = s.SelectedDesc.Render(desc)
 		output += title
 	} else {
