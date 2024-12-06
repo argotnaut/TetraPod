@@ -7,6 +7,7 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/kevm/bubbleo/navstack"
 	"github.com/mmcdole/gofeed"
 )
@@ -27,7 +28,7 @@ func (m *NowPlayingViewModel) GetImageURL() (string, error) {
 	if m.feedImageURL != nil && *m.feedImageURL != "" {
 		return *m.feedImageURL, nil
 	}
-	return "", fmt.Errorf("There was no image URL in episode info")
+	return "", fmt.Errorf("there was no image URL in episode info")
 }
 
 func (m *NowPlayingViewModel) GetAudioURL() (string, error) {
@@ -35,7 +36,7 @@ func (m *NowPlayingViewModel) GetAudioURL() (string, error) {
 	if len(m.episodeInfo.Enclosures) > 0 {
 		return m.episodeInfo.Enclosures[0].URL, nil
 	}
-	return "", fmt.Errorf("There was no audio file enclosed in the episode info")
+	return "", fmt.Errorf("there was no audio file enclosed in the episode info")
 }
 
 func (m *NowPlayingViewModel) getDuration() string {
@@ -54,6 +55,11 @@ func (m *NowPlayingViewModel) GetNowPlayingViewModel(item gofeed.Item, imageURL 
 	episodeInfoViewModel := LinearContainerModel{}
 	episodeInfoViewModel.SetDirection(HORIZONTAL)
 
+	textAreaStyle := lipgloss.DefaultRenderer().NewStyle().
+		PaddingLeft(2).
+		PaddingBottom(2).
+		Align(lipgloss.Left)
+
 	episodeInfoViewModel.ChildComponents = append(
 		m.linearContainer.ChildComponents,
 		ChildComponent{
@@ -64,7 +70,12 @@ func (m *NowPlayingViewModel) GetNowPlayingViewModel(item gofeed.Item, imageURL 
 			MinimumHeight: 10,
 		},
 		ChildComponent{
-			Model:         GetTextAreaModel(core.HTML2Text(m.episodeInfo.Description)),
+			Model: GetTextAreaModel(
+				core.HTML2Text(m.episodeInfo.Description),
+			).
+				WithStyle(textAreaStyle).
+				WithMarqueePeriod(time.Second).
+				WithMarqueeScrollAmount(2),
 			MaximumWidth:  1000,
 			MaximumHeight: imageView.currentDimensions.height,
 			MinimumWidth:  40,
@@ -106,7 +117,7 @@ func (m *NowPlayingViewModel) GetNowPlayingViewModel(item gofeed.Item, imageURL 
 }
 
 func (m NowPlayingViewModel) Init() tea.Cmd {
-	return nil
+	return m.linearContainer.Init()
 }
 
 func (m NowPlayingViewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
