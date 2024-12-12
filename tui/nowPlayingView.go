@@ -7,7 +7,6 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 	"github.com/kevm/bubbleo/navstack"
 	"github.com/mmcdole/gofeed"
 )
@@ -55,11 +54,6 @@ func (m *NowPlayingViewModel) GetNowPlayingViewModel(item gofeed.Item, imageURL 
 	episodeInfoViewModel := LinearContainerModel{}
 	episodeInfoViewModel.SetDirection(HORIZONTAL)
 
-	textAreaStyle := lipgloss.DefaultRenderer().NewStyle().
-		PaddingLeft(2).
-		PaddingBottom(2).
-		Align(lipgloss.Left)
-
 	episodeInfoViewModel.ChildComponents = append(
 		m.linearContainer.ChildComponents,
 		ChildComponent{
@@ -70,12 +64,9 @@ func (m *NowPlayingViewModel) GetNowPlayingViewModel(item gofeed.Item, imageURL 
 			MinimumHeight: 10,
 		},
 		ChildComponent{
-			Model: GetTextAreaModel(
-				core.HTML2Text(m.episodeInfo.Description),
-			).
-				WithStyle(textAreaStyle).
-				WithMarqueePeriod(time.Second).
-				WithMarqueeScrollAmount(2),
+			Model: PagerModel{
+				content: core.HTML2Text(m.episodeInfo.Description),
+			},
 			MaximumWidth:  1000,
 			MaximumHeight: imageView.currentDimensions.height,
 			MinimumWidth:  40,
@@ -129,7 +120,21 @@ func (m NowPlayingViewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 		case "q":
 			cmd := func() tea.Msg { return navstack.PopNavigation{} }
-			return m, cmd
+			// cmds = append(cmds, cmd)
+			// rows, cols, err := core.GetTerminalSize()
+			// if err == nil {
+			// 	// If we can get the terminal size, send it to the view that's about
+			// 	// to be revealed when this one gets popped off the stack. That way, if
+			// 	// the terminal changed size while it was occluded, it can adjust
+			// 	resizeCmd := func() tea.Msg {
+			// 		return tea.WindowSizeMsg{
+			// 			Width:  cols,
+			// 			Height: rows,
+			// 		}
+			// 	}
+			// 	cmds = append(cmds, resizeCmd)
+			// }
+			return m, cmd //tea.Sequence(cmds...)
 		}
 	}
 	newLC, cmd := m.linearContainer.Update(msg)
