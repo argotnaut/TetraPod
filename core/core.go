@@ -16,6 +16,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
+const DURATION_FORMAT = "15:04:05"
+const PUBLISHED_TIME_FORMAT = "2006-01-02T15:04:05Z"
+
 func GetValueAliasWithHandler(value string, h *ConfigHandler) (string, error) {
 	if len(value) <= 0 {
 		return "", nil
@@ -99,4 +102,12 @@ func ClampInt(input int, minimum int, maximum int) int {
 
 func HTML2Text(input string) string {
 	return strings.ReplaceAll(html2text.HTML2Text(input), "\r\n", "\n")
+}
+
+func Reverse(s string) string {
+	runes := []rune(s)
+	for i, j := 0, len(runes)-1; i < j; i, j = i+1, j-1 {
+		runes[i], runes[j] = runes[j], runes[i]
+	}
+	return string(runes)
 }
