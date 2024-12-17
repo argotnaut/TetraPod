@@ -116,41 +116,6 @@ func (m *LinearContainerModel) getNewChildSize(childIdx int, msg tea.WindowSizeM
 	return newMsg
 }
 
-// func (m *LinearContainerModel) SizeFixedComponents(msg tea.WindowSizeMsg) ([]tea.Cmd, tea.WindowSizeMsg) {
-// 	// Get all the fixed size child components
-// 	fixedComponentIndices := []int{}
-// 	for i := range m.ChildComponents {
-// 		if m.ChildComponents[i].Behavior == FIXED {
-// 			fixedComponentIndices = append(fixedComponentIndices, i)
-// 		}
-// 	}
-// 	var cmds []tea.Cmd
-// 	totalSizeMsg := tea.WindowSizeMsg{Height: 0, Width: 0}
-// 	for _, idx := range fixedComponentIndices {
-// 		// Calculate the new size values to send to the component's Update function
-// 		newMsg := tea.WindowSizeMsg{
-// 			Height: m.ChildComponents[idx].TargetHeight,
-// 			Width:  m.ChildComponents[idx].TargetWidth,
-// 		}
-// 		// Update the total size of the fixed components in this container
-// 		// (this is used to tell variable-sized components how much room is left for them)
-// 		if m.IsHorizontal() {
-// 			totalSizeMsg.Width += newMsg.Width
-// 			// in this case, only the maximum childComponent height contributes to the container's height
-// 			totalSizeMsg.Height = max(totalSizeMsg.Height, newMsg.Height)
-// 		} else if m.IsVertical() {
-// 			totalSizeMsg.Height += newMsg.Height
-// 			// in this case, only the maximum childComponent width contributes to the container's width
-// 			totalSizeMsg.Width = max(totalSizeMsg.Width, newMsg.Width)
-// 		}
-// 		// Send the new dimensions to the component's update function
-// 		model, cmd := m.ChildComponents[idx].Model.Update(newMsg)
-// 		m.ChildComponents[idx].Model = model
-// 		cmds = append(cmds, cmd)
-// 	}
-// 	return cmds, totalSizeMsg
-// }
-
 func (m *LinearContainerModel) ResizeChildComponents(msg tea.WindowSizeMsg) tea.Cmd {
 	// holds the sizes of every component that's getting resized (update this every time they change)
 	var sizes []tea.WindowSizeMsg
@@ -313,14 +278,6 @@ func (m LinearContainerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		return m, (&m).ResizeChildComponents(msg)
-	case tea.KeyMsg:
-		// if slices.Contains([]string{"q", "esc", "ctrl+c"}, msg.String()) {
-		// 	if m.cancel != nil {
-		// 		m.cancel()
-		// 	}
-		// 	return m, tea.Quit
-		// }
-		// return m, nil
 	}
 	for i := 0; i < len(m.ChildComponents); i++ {
 		model, cmd := m.ChildComponents[i].Model.Update(msg)

@@ -98,7 +98,12 @@ func (m PagerModel) View() string {
 	if !m.ready {
 		return "\n  Initializing..."
 	}
-	return fmt.Sprintf("%s\n%s\n%s", m.headerView(), m.viewport.View(), m.footerView())
+	return lipgloss.NewStyle().Padding(0, 1).Render(fmt.Sprintf(
+		"%s\n%s\n%s",
+		m.headerView(),
+		m.viewport.View(),
+		m.footerView(),
+	))
 }
 
 func (m PagerModel) headerView() string {

@@ -20,7 +20,6 @@ type SeekBarModel struct {
 
 func (m SeekBarModel) GetSeekBar(duration time.Duration) SeekBarModel {
 	m.duration = duration
-	m.currentTime = time.Second * 10
 	m.style = lipgloss.DefaultRenderer().NewStyle()
 	return m
 }

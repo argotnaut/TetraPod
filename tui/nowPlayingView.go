@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"pod/pod/core"
+	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -74,7 +75,19 @@ func (m *NowPlayingViewModel) GetNowPlayingViewModel(item gofeed.Item, imageURL 
 		},
 	)
 
-	newSeekBar := SeekBarModel{}.GetSeekBar(time.Minute * 2).WithPadding(2)
+	var duration time.Duration
+	if m.episodeInfo.ITunesExt != nil && m.episodeInfo.ITunesExt.Duration != "" {
+		durationString := core.Reverse(m.episodeInfo.ITunesExt.Duration)
+		durationString = "s" + durationString
+		durationString = strings.Replace(durationString, ":", "m", 1)
+		durationString = strings.Replace(durationString, ":", "h", 1)
+		duration, err = time.ParseDuration(core.Reverse(durationString))
+		if err != nil {
+			duration = 0
+		}
+	}
+
+	newSeekBar := SeekBarModel{}.GetSeekBar(duration).WithPadding(2)
 
 	m.linearContainer = LinearContainerModel{}
 	m.linearContainer.SetDirection(VERTICAL)
