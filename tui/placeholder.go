@@ -20,7 +20,7 @@ func nilOr(opt *int, alt int) int {
 	return *opt
 }
 
-func GetPlaceholderModel(style *lipgloss.Style, wrapWidth *int, width *int, height *int) placeholderModel {
+func GetPlaceholder(style *lipgloss.Style, wrapWidth *int, width *int, height *int) placeholderModel {
 	var newStyle lipgloss.Style
 	if style == nil {
 		// https://en.wikipedia.org/wiki/ANSI_escape_code#8-bit
