@@ -27,16 +27,23 @@ var (
 		Right:       "│",
 		TopLeft:     "╭",
 		TopRight:    "╮",
-		BottomLeft:  "┴",
-		BottomRight: "┴",
+		BottomLeft:  "─",
+		BottomRight: "─",
 	}
 
+	inactiveTabColor = lipgloss.AdaptiveColor{Light: "#5f62f5", Dark: "#7d7dfa"}
+	// inactiveTabColor = lipgloss.AdaptiveColor{Light: "#5f62f5", Dark: "#e89e6d"}
+	activeTabColor = lipgloss.AdaptiveColor{Light: "#4745f5", Dark: "#5f5fd7"}
+	// activeTabColor = lipgloss.AdaptiveColor{Light: "#EE6FF8", Dark: "#e87d4c"}
 	tabStyle = lipgloss.NewStyle().
 			Border(tabBorder, true).
-			BorderForeground(lipgloss.AdaptiveColor{Light: "#EE6FF8", Dark: "#EE6FF8"}).
+			BorderForeground(inactiveTabColor).
+			BorderBottomForeground(activeTabColor).
 			Padding(0, 1)
 
-	activeTab = tabStyle.Border(activeTabBorder, true)
+	activeTab = tabStyle.
+			Border(activeTabBorder, true).
+			BorderForeground(activeTabColor)
 
 	tabGap = tabStyle.
 		BorderTop(false).
@@ -116,7 +123,7 @@ func (m TabsModel) ViewTabs() string {
 	row := lipgloss.JoinHorizontal(lipgloss.Top, out...)
 	gap := tabGap.Render(strings.Repeat(" ", max(0, m.width-lipgloss.Width(row)-2)))
 	row = lipgloss.JoinHorizontal(lipgloss.Bottom, row, gap)
-	return row
+	return lipgloss.NewStyle().Padding(0, 1).Render(row)
 }
 
 func (m TabsModel) View() string {

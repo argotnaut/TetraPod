@@ -67,7 +67,7 @@ func (m *NowPlayingViewModel) GetNowPlayingViewModel(item gofeed.Item, imageURL 
 			tabName: "Publication",
 			childComponent: ChildComponent{
 				Model: PagerModel{
-					content: core.HTML2Text(m.episodeInfo.Published),
+					content: m.episodeInfo.PublishedParsed.String(),
 				},
 				MaximumWidth:  1000,
 				MaximumHeight: 1000,
