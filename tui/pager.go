@@ -99,8 +99,7 @@ func (m PagerModel) View() string {
 		return "\n  Initializing..."
 	}
 	return lipgloss.NewStyle().Padding(0, 1).Render(fmt.Sprintf(
-		"%s\n%s\n%s",
-		m.headerView(),
+		"%s\n%s",
 		m.viewport.View(),
 		m.footerView(),
 	))
@@ -114,8 +113,13 @@ func (m PagerModel) footerView() string {
 	info := infoStyle.Render(fmt.Sprintf("%3.f%%", m.viewport.ScrollPercent()*100))
 	leftLine := strings.Repeat("─", max(0, (m.viewport.Width-lipgloss.Width(info))/2))
 	rightLine := strings.Repeat("─", max(0, m.viewport.Width-(lipgloss.Width(leftLine)+lipgloss.Width(info))))
+	footerStyle := lipgloss.NewStyle().Foreground(
+		activeTabColor,
+	)
 	if lipgloss.Height(m.content) < m.viewport.Height {
-		return strings.Repeat("─", m.viewport.Width)
+		return footerStyle.Render(strings.Repeat("─", m.viewport.Width))
 	}
-	return lipgloss.JoinHorizontal(lipgloss.Center, leftLine, info, rightLine)
+	return footerStyle.Render(
+		lipgloss.JoinHorizontal(lipgloss.Center, leftLine, info, rightLine),
+	)
 }
