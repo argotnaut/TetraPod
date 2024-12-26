@@ -50,8 +50,58 @@ func (m *NowPlayingViewModel) GetNowPlayingViewModel(item gofeed.Item, imageURL 
 	if err != nil {
 		log.Fatalln(err)
 	}
-	imageView := GetImageViewModel(imgURL, nil)
+	episodeInfoRightPannelModel := TabsModel{}.GetTabs([]TabChild{
+		{
+			tabName: "Description",
+			childComponent: ChildComponent{
+				Model: PagerModel{
+					content: core.HTML2Text(m.episodeInfo.Description),
+				},
+				MaximumWidth:  1000,
+				MaximumHeight: 1000,
+				MinimumWidth:  40,
+				MinimumHeight: 10,
+			},
+		},
+		{
+			tabName: "Publication",
+			childComponent: ChildComponent{
+				Model: PagerModel{
+					content: m.episodeInfo.PublishedParsed.String(),
+				},
+				MaximumWidth:  1000,
+				MaximumHeight: 1000,
+				MinimumWidth:  40,
+				MinimumHeight: 10,
+			},
+		},
+		{
+			tabName: "Chapters",
+			childComponent: ChildComponent{
+				Model: PagerModel{
+					content: core.HTML2Text("chapters . . ."),
+				},
+				MaximumWidth:  1000,
+				MaximumHeight: 1000,
+				MinimumWidth:  40,
+				MinimumHeight: 10,
+			},
+		},
+		{
+			tabName: "Transcript",
+			childComponent: ChildComponent{
+				Model: PagerModel{
+					content: core.HTML2Text("transcript . . ."),
+				},
+				MaximumWidth:  1000,
+				MaximumHeight: 1000,
+				MinimumWidth:  40,
+				MinimumHeight: 10,
+			},
+		},
+	})
 
+	imageView := GetImageViewModel(imgURL, nil)
 	episodeInfoViewModel := LinearContainerModel{}
 	episodeInfoViewModel.SetDirection(HORIZONTAL)
 
@@ -65,9 +115,7 @@ func (m *NowPlayingViewModel) GetNowPlayingViewModel(item gofeed.Item, imageURL 
 			MinimumHeight: 10,
 		},
 		ChildComponent{
-			Model: PagerModel{
-				content: core.HTML2Text(m.episodeInfo.Description),
-			},
+			Model:         episodeInfoRightPannelModel,
 			MaximumWidth:  1000,
 			MaximumHeight: imageView.currentDimensions.height,
 			MinimumWidth:  40,
