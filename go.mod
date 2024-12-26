@@ -29,6 +29,7 @@ require (
 	github.com/k3a/html2text v1.2.1 // indirect
 	github.com/kevm/bubbleo v0.1.5 // indirect
 	github.com/mattn/go-colorable v0.1.13 // indirect
+	github.com/mattn/go-sqlite3 v1.14.24 // indirect
 )
 
 require (
