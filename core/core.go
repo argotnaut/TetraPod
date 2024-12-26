@@ -111,3 +111,7 @@ func Reverse(s string) string {
 	}
 	return string(runes)
 }
+
+func WrapIntUsingMax(num int, max int) int {
+	return (num%max + max) % max
+}

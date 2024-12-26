@@ -25,7 +25,7 @@ func InitSubscribeCommand() *cobra.Command {
 			podcastInfoViewModel.ChildComponents = append(
 				podcastInfoViewModel.ChildComponents,
 				tui.ChildComponent{
-					Model: tui.GetPlaceholderModel(
+					Model: tui.GetPlaceholder(
 						&color1,
 						nil,
 						nil,
@@ -37,7 +37,7 @@ func InitSubscribeCommand() *cobra.Command {
 					MaximumHeight: 4,
 				},
 				tui.ChildComponent{
-					Model: tui.GetPlaceholderModel(
+					Model: tui.GetPlaceholder(
 						&color2,
 						nil,
 						nil,
@@ -49,7 +49,7 @@ func InitSubscribeCommand() *cobra.Command {
 					MaximumHeight: 8,
 				},
 				tui.ChildComponent{
-					Model: tui.GetPlaceholderModel(
+					Model: tui.GetPlaceholder(
 						&color3,
 						nil,
 						nil,
