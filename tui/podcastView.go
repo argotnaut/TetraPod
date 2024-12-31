@@ -46,7 +46,7 @@ func (m *PodcastViewModel) GetPodcastViewModel(item PodcastItem) *PodcastViewMod
 		ChildComponent{
 			Model:         m.episodeList,
 			MaximumWidth:  80,
-			MaximumHeight: 80,
+			MaximumHeight: 40,
 			MinimumWidth:  40,
 			MinimumHeight: 10,
 		},
@@ -63,7 +63,7 @@ func (m *PodcastViewModel) GetPodcastViewModel(item PodcastItem) *PodcastViewMod
 }
 
 func (m PodcastViewModel) Init() tea.Cmd {
-	return nil
+	return m.linearContainer.Init()
 }
 
 func (m PodcastViewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -75,21 +75,21 @@ func (m PodcastViewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 		case "q":
 			cmd := func() tea.Msg { return navstack.PopNavigation{} }
-			cmds = append(cmds, cmd)
-			rows, cols, err := core.GetTerminalSize()
-			if err == nil {
-				// If we can get the terminal size, send it to the view that's about
-				// to be revealed when this one gets popped off the stack. That way, if
-				// the terminal changed size while it was occluded, it can adjust
-				resizeCmd := func() tea.Msg {
-					return tea.WindowSizeMsg{
-						Width:  cols,
-						Height: rows,
-					}
-				}
-				cmds = append(cmds, resizeCmd)
-			}
-			return m, tea.Sequence(cmds...)
+			// cmds = append(cmds, cmd)
+			// rows, cols, err := core.GetTerminalSize()
+			// if err == nil {
+			// 	// If we can get the terminal size, send it to the view that's about
+			// 	// to be revealed when this one gets popped off the stack. That way, if
+			// 	// the terminal changed size while it was occluded, it can adjust
+			// 	resizeCmd := func() tea.Msg {
+			// 		return tea.WindowSizeMsg{
+			// 			Width:  cols,
+			// 			Height: rows,
+			// 		}
+			// 	}
+			// 	cmds = append(cmds, resizeCmd)
+			// }
+			return m, cmd //tea.Sequence(cmds...)
 		case "tab":
 			// play this episode and show the nowplaying view
 			selectedItem := m.episodeList.GetList().SelectedItem()

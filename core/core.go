@@ -1,17 +1,20 @@
 package core
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"regexp"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/TylerBrock/colorjson"
 	"github.com/creack/pty"
 	"github.com/fatih/color"
 	"github.com/k3a/html2text"
 	"github.com/mattn/go-isatty"
+	"github.com/mmcdole/gofeed"
 	"github.com/nsf/termbox-go"
 	"github.com/spf13/cobra"
 )
@@ -114,4 +117,11 @@ func Reverse(s string) string {
 
 func WrapIntUsingMax(num int, max int) int {
 	return (num%max + max) % max
+}
+
+func GetFeedFromURL(feedLink string) (*gofeed.Feed, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	fp := gofeed.NewParser()
+	return fp.ParseURLWithContext(feedLink, ctx)
 }

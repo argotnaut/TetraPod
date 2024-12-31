@@ -1,12 +1,10 @@
 package cmd
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"log"
 	"pod/pod/core"
-	"time"
 
 	"github.com/mmcdole/gofeed"
 	"github.com/spf13/cobra"
@@ -53,11 +51,10 @@ func InitFeedCommand() *cobra.Command {
 			// 	Type: "",
 			// }
 			if feedLink != "" {
-				ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-				defer cancel()
-				fp := gofeed.NewParser()
-				feed, _ := fp.ParseURLWithContext(feedLink, ctx)
-
+				feed, err := core.GetFeedFromURL(feedLink)
+				if err != nil {
+					log.Fatalf("Error getting feed info from the url '%s': %+v", feedLink, err)
+				}
 				var feedJSON gofeed.Feed
 				if raw {
 					err := json.Unmarshal([]byte(feed.String()), &feedJSON)
@@ -74,7 +71,7 @@ func InitFeedCommand() *cobra.Command {
 	}
 
 	feedCommand.Flags().StringVarP(&podcastName, "name", "n", "", "Displays a podcast's feed, given the podcast's name, first in the local database, then through the API")
-	feedCommand.Flags().StringVarP(&feedLink, "url", "u", "", "Displayes the feed from the given URL")
+	feedCommand.Flags().StringVarP(&feedLink, "url", "u", "", "Displays the feed from the given URL")
 	feedCommand.Flags().BoolVarP(&raw, "raw", "r", false, "Displays the raw data")
 
 	return feedCommand

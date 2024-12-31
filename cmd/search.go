@@ -3,7 +3,9 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"pod/pod/core"
+	"pod/pod/core/models"
 	"pod/pod/tui"
 
 	"github.com/charmbracelet/bubbles/list"
@@ -14,6 +16,7 @@ import (
 
 func InitSearchCommand() *cobra.Command {
 	var podcastName string
+	var feedLink string
 	var raw bool
 	searchCmd := &cobra.Command{
 		Use:   "search",
@@ -39,19 +42,37 @@ func InitSearchCommand() *cobra.Command {
 				items = append(items, tui.PodcastItem{
 					TrackName: searchResponse.Results[i].TrackName,
 					FeedUrl:   searchResponse.Results[i].FeedUrl,
-					Genre:     searchResponse.Results[i].PrimaryGenreName,
 				})
 			}
 
 			s := tui.NewNavShell()
 			s.Breadcrumb.Styles.Delimiter = " 🦎 "
-			s.Navstack.Push(navstack.NavigationItem{Model: tui.GetPodcastSearchViewModel(items), Title: "Podcasts"})
+
+			if feedLink != "" {
+				feed, err := core.GetFeedFromURL(feedLink)
+				if err != nil {
+					log.Fatalf("Error getting feed info from the url '%s': %+v", feedLink, err)
+				}
+				podcast := (&models.Podcast{}).FromFeed(*feed)
+				newPodcastViewModel := tui.PodcastViewModel{}
+				item := navstack.NavigationItem{
+					Title: podcast.Title,
+					Model: newPodcastViewModel.GetPodcastViewModel(tui.PodcastItem{
+						TrackName: podcast.Title,
+						FeedUrl:   podcast.FeedUrl,
+					}),
+				}
+				s.Navstack.Push(item)
+			} else {
+				s.Navstack.Push(navstack.NavigationItem{Model: tui.GetPodcastSearchViewModel(items), Title: "Podcasts"})
+			}
 			tea.NewProgram(s, tea.WithAltScreen()).Run()
 		},
 	}
 
 	searchCmd.Flags().StringVarP(&podcastName, "name", "n", "", "Searches for a podcast with the given name")
 	searchCmd.Flags().BoolVarP(&raw, "raw", "r", false, "Displays the raw data")
+	searchCmd.Flags().StringVarP(&feedLink, "url", "u", "", "Displays the feed from the given URL")
 
 	return searchCmd
 }

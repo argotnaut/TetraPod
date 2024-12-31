@@ -2,9 +2,11 @@ package core
 
 import (
 	"bytes"
+	"database/sql"
 	"fmt"
 	"os"
 	"path/filepath"
+	"pod/pod/core/models"
 
 	toml "github.com/pelletier/go-toml"
 	"github.com/spf13/viper"
@@ -12,9 +14,9 @@ import (
 
 const (
 	ROOT_PATH             = ".pod"
-	ALIAS_PATH            = "aliases.toml"
 	CURRENT_DEFAULTS_PATH = "current_defaults.toml"
 	DEFAULTS_PATH         = "saved_defaults.toml"
+	DATABASE_FILE         = "podcast_database.db"
 )
 
 type ConfigHandler struct {
@@ -52,15 +54,6 @@ func savedDefaultsViper(rootPath string) *viper.Viper {
 	return savedDefaults
 }
 
-func aliasesViper(rootPath string) *viper.Viper {
-	aliases := viper.New()
-	aliasesPath := filepath.Join(rootPath, ALIAS_PATH)
-
-	aliases.SetConfigFile(aliasesPath)
-
-	return aliases
-}
-
 func (h *ConfigHandler) readCurrentDefaults(rootPath string) error {
 	config := currentDefaultsViper(rootPath)
 	h.currentDefaultsViper = config
@@ -82,27 +75,6 @@ func (h *ConfigHandler) readCurrentDefaults(rootPath string) error {
 	return nil
 }
 
-func (h *ConfigHandler) readAliases(rootPath string) error {
-	config := aliasesViper(rootPath)
-	h.aliasesViper = config
-	aliasesPath := filepath.Join(rootPath, ALIAS_PATH)
-
-	if err := config.ReadInConfig(); err != nil {
-		if _, ok := err.(viper.ConfigFileNotFoundError); ok {
-			return fmt.Errorf("Error reading config file: %v\n", err)
-		} else {
-			config.WriteConfigAs(aliasesPath)
-		}
-	}
-
-	h.Aliases = make(map[string]string)
-	if err := config.Unmarshal(&h.Aliases); err != nil {
-		return fmt.Errorf("Error while unmarshalling config: %v\n", err)
-	}
-
-	return nil
-}
-
 func (h *ConfigHandler) ReadConfigFiles() error {
 	rootPath, err := GetRootPath()
 	if err != nil {
@@ -110,11 +82,6 @@ func (h *ConfigHandler) ReadConfigFiles() error {
 	}
 
 	err = h.readCurrentDefaults(rootPath)
-	if err != nil {
-		return err
-	}
-
-	err = h.readAliases(rootPath)
 	if err != nil {
 		return err
 	}
@@ -158,8 +125,50 @@ func (h *ConfigHandler) DeleteAlias(key string) error {
 	return h.aliasesViper.WriteConfig()
 }
 
+func (h *ConfigHandler) GetDatabaseFile() (string, error) {
+	rootPath, err := GetRootPath()
+	dbPath := filepath.Join(rootPath, DATABASE_FILE)
+	if err != nil {
+		return "", fmt.Errorf("error getting the root path: %+v", err)
+	}
+	return dbPath, nil
+}
+
+func (h *ConfigHandler) initDBFile() error {
+	dbFile, err := h.GetDatabaseFile()
+	if err != nil {
+		return fmt.Errorf("error getting the DB file path: %+v", err)
+	}
+	_, err = os.Stat(dbFile)
+	if os.IsNotExist(err) {
+		_, err := os.Create(dbFile)
+		if err != nil {
+			return fmt.Errorf("error creating the DB file: %+v", err)
+		}
+		sqliteDatabase, err := sql.Open("sqlite", dbFile)
+		if err != nil {
+			return fmt.Errorf("there was an error trying to open the database file: %+v", err.Error())
+		}
+		defer sqliteDatabase.Close()
+		err = models.CreatePodcastTables(sqliteDatabase)
+		if err != nil {
+			return fmt.Errorf("there was an error creating the podcast tables: %+v", err.Error())
+		}
+		err = models.CreateEpisodeTables(sqliteDatabase)
+		if err != nil {
+			return fmt.Errorf("there was an error creating the episode tables: %+v", err.Error())
+		}
+	}
+
+	return nil
+}
+
 func (h *ConfigHandler) Init() (*ConfigHandler, error) {
 	err := h.ReadConfigFiles()
+	if err != nil {
+		return nil, err
+	}
+	err = h.initDBFile()
 	if err != nil {
 		return nil, err
 	}

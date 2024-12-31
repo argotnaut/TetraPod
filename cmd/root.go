@@ -3,7 +3,7 @@ package cmd
 import (
 	"fmt"
 	"os"
-	"pod/pod/cmd/alias"
+	"pod/pod/cmd/subscribed"
 	"strings"
 
 	"github.com/common-nighthawk/go-figure"
@@ -55,10 +55,9 @@ var rootCmd = &cobra.Command{
 }
 
 func init() {
-	rootCmd.AddCommand(alias.InitAliasCommand())
+	rootCmd.AddCommand(subscribed.InitSubscribedCommand())
 	rootCmd.AddCommand(InitSearchCommand())
 	rootCmd.AddCommand(InitFeedCommand())
-	rootCmd.AddCommand(InitSubscribeCommand())
 	rootCmd.AddCommand(InitNowPlayingCommand())
 
 	rootCmd.Flags().BoolP("welcome", "w", false, "Prints the "+APP_NAME+" welcome message")
