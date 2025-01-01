@@ -46,7 +46,6 @@ func InitSearchCommand() *cobra.Command {
 			}
 
 			s := tui.NewNavShell()
-			s.Breadcrumb.Styles.Delimiter = " 🦎 "
 
 			if feedLink != "" {
 				feed, err := core.GetFeedFromURL(feedLink)

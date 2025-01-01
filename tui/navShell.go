@@ -31,7 +31,7 @@ func NewNavShell() NavShellModel {
 	w := window.New(terminalWidth, terminalHeight, 0, 0)
 	ns := navstack.New(&w)
 	bc := breadcrumb.New(&ns)
-
+	bc.Styles.Delimiter = " 🦎 "
 	return NavShellModel{
 		Navstack:   &ns,
 		Breadcrumb: bc,

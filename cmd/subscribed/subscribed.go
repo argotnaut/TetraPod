@@ -11,7 +11,7 @@ func InitSubscribedCommand() *cobra.Command {
 		Long:    "Manage saved podcasts",
 		Aliases: []string{"sub"},
 		Run: func(cmd *cobra.Command, args []string) {
-			// show a TUI list of saved podcasts
+			cmd.Help()
 		},
 	}
 

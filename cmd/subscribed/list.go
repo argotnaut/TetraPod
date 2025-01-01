@@ -54,7 +54,6 @@ func InitListAliasesCommand() *cobra.Command {
 				})
 			}
 			s := tui.NewNavShell()
-			s.Breadcrumb.Styles.Delimiter = " 🦎 "
 			s.Navstack.Push(navstack.NavigationItem{
 				Model: tui.GetPodcastSearchViewModel(podcasts),
 				Title: "Saved Podcasts",
