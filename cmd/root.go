@@ -16,7 +16,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const APP_NAME = "pod"
+const APP = "pod"
 
 // https://en.wikipedia.org/wiki/ANSI_escape_code
 func getFormattedWelcomeMessage(backgroundColor int, foregroundColor int) string {
@@ -24,7 +24,7 @@ func getFormattedWelcomeMessage(backgroundColor int, foregroundColor int) string
 	foreground := fmt.Sprintf("\x1b[38:5:%dm", foregroundColor)
 	const resetAll = "\x1b[0m"
 
-	lines := figure.NewFigure(APP_NAME, "rectangles", true).Slicify()
+	lines := figure.NewFigure(APP, "rectangles", true).Slicify()
 	for i := 0; i < len(lines); i++ {
 		lines[i] = resetAll + foreground + background + lines[i] + resetAll
 	}
@@ -78,7 +78,6 @@ func stringExistsInFile(path string, str string) (bool, error) {
 }
 
 func installWindowsBinary(rootCmd cobra.Command) {
-	const APP = "pod"
 	const EXE_NAME = APP + ".exe"
 	const APP_DIR = "." + APP
 	home, err := os.UserHomeDir()
@@ -184,7 +183,6 @@ func installWindowsBinary(rootCmd cobra.Command) {
 }
 
 func uninstallWindowsBinary() {
-	const APP = "pod"
 	uninstallCmd := exec.Command(
 		"powershell",
 		"-command",
@@ -198,7 +196,6 @@ func uninstallWindowsBinary() {
 }
 
 func installLinuxBinary(rootCmd cobra.Command) {
-	const APP = "pod"
 	home, err := os.UserHomeDir()
 	if err != nil {
 		log.Fatalf("Error getting home directory: %v\n", err)
@@ -274,7 +271,6 @@ func installLinuxBinary(rootCmd cobra.Command) {
 		log.Fatalf("Error creating %s: %+v\n", LINK_DIRECTORY, err)
 	}
 	symlink := filepath.Join(LINK_DIRECTORY, APP)
-	fmt.Printf("Writing symlink from %s to %s\n", symlink, newPath)
 	// (This is done through bash because it requires elevation)
 	createSymLink := exec.Command(
 		"bash",
@@ -288,9 +284,9 @@ func installLinuxBinary(rootCmd cobra.Command) {
 }
 
 var rootCmd = &cobra.Command{
-	Use:   APP_NAME,
-	Short: APP_NAME + " was generated using the go-cli-template",
-	Long:  APP_NAME + " was generated using the go-cli-template",
+	Use:   APP,
+	Short: APP + " can be used to find, play, and store podcasts",
+	Long:  APP + " can be used to find, play, and store podcasts",
 }
 
 func init() {
@@ -299,7 +295,7 @@ func init() {
 	rootCmd.AddCommand(InitFeedCommand())
 	rootCmd.AddCommand(InitNowPlayingCommand())
 
-	rootCmd.Flags().BoolP("welcome", "w", false, "Prints the "+APP_NAME+" welcome message")
+	rootCmd.Flags().BoolP("welcome", "w", false, "Prints the "+APP+" welcome message")
 	rootCmd.Flags().BoolP("version", "v", false, "Prints the current version")
 	rootCmd.Flags().BoolP("start", "s", false, "Starts the podcast player in a background process")
 	rootCmd.Flags().BoolP("stop", "S", false, "Stops the podcast player and kills the background process")
@@ -356,7 +352,7 @@ func init() {
 		if showVersion {
 			fmt.Println(VERSION)
 		}
-		if !showVersion && !showWelcome {
+		if !showVersion && !showWelcome && !install {
 			cmd.Help()
 		}
 	}
