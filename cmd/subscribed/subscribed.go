@@ -17,7 +17,7 @@ func InitSubscribedCommand() *cobra.Command {
 
 	savedCmd.AddCommand(InitRemoveCommand())
 	savedCmd.AddCommand(InitAddCommand())
-	savedCmd.AddCommand(InitListAliasesCommand())
+	savedCmd.AddCommand(InitListCommand())
 
 	return savedCmd
 }

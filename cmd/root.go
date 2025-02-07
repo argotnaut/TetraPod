@@ -1,9 +1,15 @@
 package cmd
 
 import (
+	"bufio"
+	"bytes"
 	"fmt"
+	"log"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"pod/pod/cmd/subscribed"
+	"runtime"
 	"strings"
 
 	"github.com/common-nighthawk/go-figure"
@@ -28,30 +34,263 @@ func getFormattedWelcomeMessage(backgroundColor int, foregroundColor int) string
 // This line is updated automatically by ../.github/workflows/release.yaml
 const VERSION = "0.0.0"
 
+func moveBinary(destination string, app string) string {
+	executablePath, err := os.Executable()
+	if err != nil {
+		log.Fatalf("Error getting executable path: %+v\n", err)
+	}
+	executablePath, err = filepath.EvalSymlinks(executablePath)
+	if err != nil {
+		log.Fatalf("Error getting executable path: %+v\n", err)
+	}
+	exeBytes, err := os.ReadFile(executablePath)
+	if err != nil {
+		log.Fatalf("Error reading the current binary file: %+v\n", err)
+	}
+	outputPath := filepath.Join(destination, app)
+	err = os.WriteFile(outputPath, exeBytes, 0644)
+	if err != nil {
+		log.Fatalf("Error writing the binary file: %+v\n", err)
+	}
+	err = os.Chmod(outputPath, 0755)
+	if err != nil {
+		log.Fatalf("Error making the binary file executable: %+v\n", err)
+	}
+	return outputPath
+}
+
+func stringExistsInFile(path string, str string) (bool, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return false, err
+	}
+	defer f.Close()
+	scanner := bufio.NewScanner(f)
+	for scanner.Scan() {
+		if strings.Contains(scanner.Text(), str) {
+			return true, nil
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return false, err
+	}
+	return false, nil
+}
+
+func installWindowsBinary(rootCmd cobra.Command) {
+	const APP = "pod"
+	const EXE_NAME = APP + ".exe"
+	const APP_DIR = "." + APP
+	home, err := os.UserHomeDir()
+	if err != nil {
+		log.Fatalf("Error getting home directory: %v\n", err)
+	}
+	getPSHOMECmd := exec.Command("powershell", "-command", "\"$PSHOME\"")
+	getPSHOME, err := getPSHOMECmd.Output()
+	if _, ok := err.(*exec.ExitError); err != nil && !ok {
+		log.Fatalf("Error getting $PSHOME: %+v", err)
+	}
+	PSHome := filepath.Clean(strings.TrimSpace(string(getPSHOME)))
+	// Create app directory
+	err = os.MkdirAll(filepath.Join(home, APP_DIR), os.ModePerm)
+	if err != nil {
+		log.Fatalf("Error creating %s\n", APP_DIR)
+	}
+
+	moveBinary(filepath.Join(home, APP_DIR), EXE_NAME)
+	// Generate completions
+	completionsCodeBuffer := bytes.NewBufferString("")
+	rootCmd.GenPowerShellCompletionWithDesc(completionsCodeBuffer)
+	// Write completions to app-specific completions script
+	completionsFilePath := filepath.Join(home, APP_DIR, APP+"Completions.ps1")
+	completionsFile, err := os.OpenFile(
+		completionsFilePath,
+		os.O_APPEND|os.O_CREATE|os.O_WRONLY,
+		0644,
+	)
+	if err != nil {
+		log.Fatalf("Error opening completions file %s: %+v", completionsFilePath, err)
+	}
+	defer completionsFile.Close()
+	_, err = completionsFile.Write(completionsCodeBuffer.Bytes())
+	if err != nil {
+		log.Fatalf("Error writing to completions file %s: %+v", completionsFilePath, err)
+	}
+	// Ensure the $PSHOME\Profile.ps1 script exists
+	psProfile := filepath.Join(PSHome, "Profile.ps1")
+	profileFile, err := os.OpenFile(
+		filepath.Join(psProfile),
+		os.O_APPEND|os.O_CREATE|os.O_WRONLY,
+		0644,
+	)
+	if err != nil {
+		log.Fatalf("Error opening completions file %s: %+v", psProfile, err)
+	}
+	profileFile.Close()
+	// Add app-specific completions script to main profile (if it's not already there)
+	found, err := stringExistsInFile(psProfile, completionsFilePath)
+	if err != nil {
+		log.Fatalf("Error writing app-specific completions script to profile: %+v\n", err)
+	}
+	if !found {
+		// Write a line in the profile script that will call the completions script every time powershell opens
+		profileFile, err := os.OpenFile(
+			filepath.Join(psProfile),
+			os.O_APPEND|os.O_CREATE|os.O_WRONLY,
+			0644,
+		)
+		if err != nil {
+			log.Fatalf("Error opening completions file %s: %+v", psProfile, err)
+		}
+		defer profileFile.Close()
+		_, err = profileFile.Write([]byte(". " + completionsFilePath))
+		if err != nil {
+			log.Fatalf("Error writing to completions file %s: %+v", psProfile, err)
+		}
+	}
+	// Set completions
+	setExecPolicyCmd := exec.Command(
+		"powershell",
+		"-command",
+		"\"Set-ExecutionPolicy -Scope CurrentUser unrestricted\"",
+	)
+	_, err = setExecPolicyCmd.Output()
+	if _, ok := err.(*exec.ExitError); err != nil && !ok {
+		log.Fatalf("Error setting execution policy: %+v", err)
+	}
+	setCompletionsCmd := exec.Command(
+		"powershell",
+		"-command",
+		"\"Set-PSReadlineKeyHandler -Key Tab -Function Complete\"",
+	)
+	_, err = setCompletionsCmd.Output()
+	if _, ok := err.(*exec.ExitError); err != nil && !ok {
+		log.Fatalf("Error setting completions: %+v", err)
+	}
+	// Update path
+	updatePathCmd := exec.Command(
+		"powershell",
+		"-command",
+		`$env:Path += ";$FULL_APP_DIR_PATH";
+		"Adding app to path";
+		$registryItem = 'Registry::HKEY_LOCAL_MACHINE\System\CurrentControlSet\Control\Session Manager\Environment';
+		$oldPath = (Get-Item $registryItem).GetValue('Path', $null, 'DoNotExpandEnvironmentNames');
+		$newPath = "$FULL_APP_DIR_PATH;$oldPath";`,
+	)
+	_, err = updatePathCmd.Output()
+	if _, ok := err.(*exec.ExitError); err != nil && !ok {
+		log.Fatalf("Error updating path: %+v", err)
+	}
+}
+
+func uninstallWindowsBinary() {
+	const APP = "pod"
+	uninstallCmd := exec.Command(
+		"powershell",
+		"-command",
+		`get-content $PSHOME\Profile.ps1 | % {$_.Replace(". $env:USERPROFILE\.`+APP+`\`+APP+`Completions.ps1","")} | Out-File $PSHOME\Profile.ps1; # remove completions
+		rm -Recurse -Force $env:USERPROFILE\.`+APP+`; # remove app directory`,
+	)
+	_, err := uninstallCmd.Output()
+	if _, ok := err.(*exec.ExitError); err != nil && !ok {
+		log.Fatalf("Error uninstalling: %+v", err)
+	}
+}
+
+func installLinuxBinary(rootCmd cobra.Command) {
+	const APP = "pod"
+	home, err := os.UserHomeDir()
+	if err != nil {
+		log.Fatalf("Error getting home directory: %v\n", err)
+	}
+	appDir := filepath.Join(home, "bin", APP)
+	configDir := filepath.Join(home, "."+APP)
+
+	err = os.MkdirAll(appDir, os.ModePerm)
+	if err != nil {
+		log.Fatalf("Error creating %s\n", appDir)
+	}
+	err = os.MkdirAll(configDir, os.ModePerm)
+	if err != nil {
+		log.Fatalf("Error creating %s\n", appDir)
+	}
+
+	zshCmd := exec.Command("which", "zsh")
+	zsh, err := zshCmd.Output()
+	if _, ok := err.(*exec.ExitError); !ok {
+		log.Fatalf("Error checking for zsh: %+v", err)
+	}
+
+	if len(zsh) == 0 {
+		const ALIAS_CODE = "\n\tif [[ ! -z ${lastParam} && ${lastParam:0:1} == \"@\" ]]; then\n\t\t__" + APP + "_debug \"Setting alias completions\"\n\t\tout=$(" + APP + " alias list -k)\n\tfi\n"
+		const BASH_COMPLETIONS_FILE = "/usr/share/bash-completion/completions/" + APP
+		// Generate completions
+		completionsCodeBuffer := bytes.NewBufferString("")
+		rootCmd.GenBashCompletionV2(completionsCodeBuffer, true)
+		completionsCode := completionsCodeBuffer.String()
+		completionsCode = strings.Replace(
+			completionsCode,
+			"The completion directive is: ${directive}",
+			ALIAS_CODE,
+			1,
+		)
+		// Ensure the completions file gets created correctly
+		createCompletionsFile := exec.Command(
+			"bash",
+			"-c",
+			"USER=$(whoami);sudo touch "+BASH_COMPLETIONS_FILE+"; sudo chown -R $USER "+BASH_COMPLETIONS_FILE,
+		)
+		_, err = createCompletionsFile.Output()
+		if _, ok := err.(*exec.ExitError); err != nil && !ok {
+			log.Fatalf("Error creating completions file: %+v", err)
+		}
+		// Write completions
+		completionsFile, err := os.OpenFile(
+			filepath.Join(BASH_COMPLETIONS_FILE),
+			os.O_APPEND|os.O_CREATE|os.O_WRONLY,
+			0644,
+		)
+		if err != nil {
+			log.Fatalf("Error opening completions file %s: %+v", BASH_COMPLETIONS_FILE, err)
+		}
+		defer completionsFile.Close()
+		_, err = completionsFile.Write([]byte(completionsCode))
+		if err != nil {
+			log.Fatalf("Error writing to completions file %s: %+v", BASH_COMPLETIONS_FILE, err)
+		}
+		// Update completions in current shell
+		_, err = exec.Command("/bin/sh", filepath.Join(home, BASH_COMPLETIONS_FILE)).Output()
+		if _, ok := err.(*exec.ExitError); !ok {
+			log.Fatalf("Error running %s: %+v", BASH_COMPLETIONS_FILE, err)
+		}
+	}
+
+	// Move the binary file to the correct directory
+	newPath := moveBinary(appDir, APP)
+	// Make a symlink to the binary file in a PATH directory
+	const LINK_DIRECTORY = "/usr/local/bin/"
+	err = os.MkdirAll(LINK_DIRECTORY, 0755)
+	if err != nil {
+		log.Fatalf("Error creating %s: %+v\n", LINK_DIRECTORY, err)
+	}
+	symlink := filepath.Join(LINK_DIRECTORY, APP)
+	fmt.Printf("Writing symlink from %s to %s\n", symlink, newPath)
+	// (This is done through bash because it requires elevation)
+	createSymLink := exec.Command(
+		"bash",
+		"-c",
+		"sudo ln -n "+newPath+" "+symlink,
+	)
+	_, err = createSymLink.Output()
+	if _, ok := err.(*exec.ExitError); err != nil && !ok {
+		log.Fatalf("Error writing completions code to ~/.bash_completion: %+v", err)
+	}
+}
+
 var rootCmd = &cobra.Command{
 	Use:   APP_NAME,
 	Short: APP_NAME + " was generated using the go-cli-template",
 	Long:  APP_NAME + " was generated using the go-cli-template",
-	Run: func(cmd *cobra.Command, args []string) {
-		showVersion, err := cmd.Flags().GetBool("version")
-		if err != nil {
-			panic(err)
-		}
-		showWelcome, err := cmd.Flags().GetBool("welcome")
-		if err != nil {
-			panic(err)
-		}
-
-		if showWelcome {
-			fmt.Println(getFormattedWelcomeMessage(17, 215))
-		}
-		if showVersion {
-			fmt.Println(VERSION)
-		}
-		if !showVersion && !showWelcome {
-			cmd.Help()
-		}
-	},
 }
 
 func init() {
@@ -65,6 +304,62 @@ func init() {
 	rootCmd.Flags().BoolP("start", "s", false, "Starts the podcast player in a background process")
 	rootCmd.Flags().BoolP("stop", "S", false, "Stops the podcast player and kills the background process")
 	rootCmd.Flags().BoolP("play-pause", "p", false, "Toggles the play/pause state of the current podcast")
+	rootCmd.Flags().Bool("install", false, "Installs this binary on the current system")
+	rootCmd.Flags().Bool("uninstall", false, "Uninstalls this binary from the current system")
+
+	rootCmd.Run = func(cmd *cobra.Command, args []string) {
+		showVersion, err := cmd.Flags().GetBool("version")
+		if err != nil {
+			panic(err)
+		}
+		showWelcome, err := cmd.Flags().GetBool("welcome")
+		if err != nil {
+			panic(err)
+		}
+		install, err := cmd.Flags().GetBool("install")
+		if err != nil {
+			log.Fatalln(err)
+		}
+		uninstall, err := cmd.Flags().GetBool("uninstall")
+		if err != nil {
+			log.Fatalln(err)
+		}
+
+		if install {
+			switch runtime.GOOS {
+			case "linux":
+				installLinuxBinary(*rootCmd)
+			case "windows":
+				installWindowsBinary(*rootCmd)
+			case "darwin":
+				installLinuxBinary(*rootCmd)
+			default:
+				log.Fatalln("unsupported platform")
+			}
+		}
+		if uninstall {
+			switch runtime.GOOS {
+			case "linux":
+				// uninstallLinuxBinary()
+			case "windows":
+				uninstallWindowsBinary()
+			case "darwin":
+				// uninstallLinuxBinary()
+			default:
+				log.Fatalln("unsupported platform")
+			}
+			return
+		}
+		if showWelcome {
+			fmt.Println(getFormattedWelcomeMessage(17, 215))
+		}
+		if showVersion {
+			fmt.Println(VERSION)
+		}
+		if !showVersion && !showWelcome {
+			cmd.Help()
+		}
+	}
 }
 
 func Execute() {

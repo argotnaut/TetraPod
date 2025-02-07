@@ -2,8 +2,11 @@ package subscribed
 
 import (
 	"database/sql"
+	"encoding/json"
+	"fmt"
 	"log"
 	"pod/pod/core"
+	"pod/pod/core/models"
 	"pod/pod/tui"
 
 	"github.com/charmbracelet/bubbles/list"
@@ -12,8 +15,13 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func InitListAliasesCommand() *cobra.Command {
-	listAliasesCmd := &cobra.Command{
+type rawOutput struct {
+	Podcasts []models.Podcast
+}
+
+func InitListCommand() *cobra.Command {
+	var raw bool
+	listCmd := &cobra.Command{
 		Use:     "list",
 		Short:   "List all saved podcasts",
 		Long:    "List all saved podcasts",
@@ -39,29 +47,64 @@ func InitListAliasesCommand() *cobra.Command {
 			if err != nil {
 				log.Fatalln(err.Error())
 			}
-
-			podcasts := []list.Item{}
-			var title string
-			var feedUrl string
-			for rows.Next() {
-				rows.Scan(
-					&title,
-					&feedUrl,
-				)
-				podcasts = append(podcasts, tui.PodcastItem{
-					TrackName: title,
-					FeedUrl:   feedUrl,
+			if raw {
+				podcasts := []models.Podcast{}
+				var title string
+				var description string
+				var feedUrl string
+				var updated string
+				var imageUrl string
+				for rows.Next() {
+					rows.Scan(
+						&title,
+						&description,
+						&feedUrl,
+						&updated,
+						&imageUrl,
+					)
+					podcasts = append(podcasts, models.Podcast{
+						Title:       title,
+						Description: description,
+						FeedUrl:     feedUrl,
+						Updated:     updated,
+						ImageUrl:    imageUrl,
+					})
+				}
+				outputData := rawOutput{
+					Podcasts: podcasts,
+				}
+				var intermediateInterface map[string]interface{}
+				intermediateBytes, _ := json.Marshal(outputData)
+				json.Unmarshal(intermediateBytes, &intermediateInterface)
+				formatter := core.GetColorJSONFormatter()
+				output, err := formatter.Marshal(intermediateInterface)
+				if err != nil {
+					log.Fatalf("Error printing the podcasts JSON: %e\n", err)
+				}
+				fmt.Println(string(output))
+			} else {
+				podcasts := []list.Item{}
+				var title string
+				var feedUrl string
+				for rows.Next() {
+					rows.Scan(
+						&title,
+						&feedUrl,
+					)
+					podcasts = append(podcasts, tui.PodcastItem{
+						TrackName: title,
+						FeedUrl:   feedUrl,
+					})
+				}
+				s := tui.NewNavShell()
+				s.Navstack.Push(navstack.NavigationItem{
+					Model: tui.GetPodcastSearchViewModel(podcasts),
+					Title: "Saved Podcasts",
 				})
+				tea.NewProgram(s, tea.WithAltScreen()).Run()
 			}
-			s := tui.NewNavShell()
-			s.Navstack.Push(navstack.NavigationItem{
-				Model: tui.GetPodcastSearchViewModel(podcasts),
-				Title: "Saved Podcasts",
-			})
-			tea.NewProgram(s, tea.WithAltScreen()).Run()
 		},
 	}
-	listAliasesCmd.Flags().BoolP("keys", "k", false, "Prints just the keys of the alias table")
-
-	return listAliasesCmd
+	listCmd.Flags().BoolVarP(&raw, "raw", "r", false, "")
+	return listCmd
 }
