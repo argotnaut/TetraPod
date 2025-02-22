@@ -22,17 +22,6 @@ import (
 const DURATION_FORMAT = "15:04:05"
 const PUBLISHED_TIME_FORMAT = "2006-01-02T15:04:05Z"
 
-func GetValueAliasWithHandler(value string, h *ConfigHandler) (string, error) {
-	if len(value) <= 0 {
-		return "", nil
-	}
-	if value[0] == '@' {
-		return h.ReadAlias(value[1:])
-	}
-
-	return value, nil
-}
-
 func AddFlagWithDefaults(command *cobra.Command, name string, shorthand string, value string, usage string, defaults []string) {
 	command.Flags().StringP(name, shorthand, value, usage)
 	command.RegisterFlagCompletionFunc(name, func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {

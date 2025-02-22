@@ -19,13 +19,6 @@ func InitFeedCommand() *cobra.Command {
 		Short: "Show the feed for the given podcast",
 		Long:  "Show the feed for the given podcast",
 		Run: func(cmd *cobra.Command, args []string) {
-			h := core.ConfigHandler{}
-
-			podcastName, err := core.GetValueAliasWithHandler(podcastName, &h)
-			if err != nil {
-				log.Fatal("There was an error getting the podcast name: " + err.Error())
-			}
-
 			if podcastName != "" {
 				// check the local database for known podcasts with this name
 				// if none are found, query the api and use the first value there
@@ -38,11 +31,6 @@ func InitFeedCommand() *cobra.Command {
 					log.Fatalln("Unable to find the podcast \"" + podcastName + "\"")
 				} else {
 					feedLink = searchResponse.Results[0].FeedUrl
-				}
-			} else {
-				feedLink, err = core.GetValueAliasWithHandler(feedLink, &h)
-				if err != nil {
-					log.Fatalln("There was an error getting the feed link: " + err.Error())
 				}
 			}
 			// toPlay := EnclosedFile{

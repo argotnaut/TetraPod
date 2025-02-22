@@ -219,18 +219,11 @@ func installLinuxBinary(rootCmd cobra.Command) {
 	}
 
 	if len(zsh) == 0 {
-		const ALIAS_CODE = "\n\tif [[ ! -z ${lastParam} && ${lastParam:0:1} == \"@\" ]]; then\n\t\t__" + APP + "_debug \"Setting alias completions\"\n\t\tout=$(" + APP + " alias list -k)\n\tfi\n"
 		const BASH_COMPLETIONS_FILE = "/usr/share/bash-completion/completions/" + APP
 		// Generate completions
 		completionsCodeBuffer := bytes.NewBufferString("")
 		rootCmd.GenBashCompletionV2(completionsCodeBuffer, true)
 		completionsCode := completionsCodeBuffer.String()
-		completionsCode = strings.Replace(
-			completionsCode,
-			"The completion directive is: ${directive}",
-			ALIAS_CODE,
-			1,
-		)
 		// Ensure the completions file gets created correctly
 		createCompletionsFile := exec.Command(
 			"bash",
@@ -279,7 +272,7 @@ func installLinuxBinary(rootCmd cobra.Command) {
 	)
 	_, err = createSymLink.Output()
 	if _, ok := err.(*exec.ExitError); err != nil && !ok {
-		log.Fatalf("Error writing completions code to ~/.bash_completion: %+v", err)
+		log.Fatalf("Error creating symlink: %+v", err)
 	}
 }
 
