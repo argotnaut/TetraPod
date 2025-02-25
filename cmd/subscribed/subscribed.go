@@ -6,10 +6,10 @@ import (
 
 func InitSubscribedCommand() *cobra.Command {
 	savedCmd := &cobra.Command{
-		Use:     "subscribe",
+		Use:     "sub",
 		Short:   "Manage saved podcasts",
 		Long:    "Manage saved podcasts",
-		Aliases: []string{"sub"},
+		Aliases: []string{"subscribed"},
 		Run: func(cmd *cobra.Command, args []string) {
 			cmd.Help()
 		},
