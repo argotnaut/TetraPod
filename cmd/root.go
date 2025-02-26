@@ -195,6 +195,11 @@ func uninstallWindowsBinary() {
 	}
 }
 
+const COMPLETIONS_DIR = "/usr/share/bash-completion/completions/"
+const LINK_DIRECTORY = "/usr/local/bin/"
+const SHELL = "bash"
+const SYMLINK = LINK_DIRECTORY + APP
+
 func installLinuxBinary(rootCmd cobra.Command) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -219,14 +224,14 @@ func installLinuxBinary(rootCmd cobra.Command) {
 	}
 
 	if len(zsh) == 0 {
-		const BASH_COMPLETIONS_FILE = "/usr/share/bash-completion/completions/" + APP
+		const BASH_COMPLETIONS_FILE = COMPLETIONS_DIR + APP
 		// Generate completions
 		completionsCodeBuffer := bytes.NewBufferString("")
 		rootCmd.GenBashCompletionV2(completionsCodeBuffer, true)
 		completionsCode := completionsCodeBuffer.String()
 		// Ensure the completions file gets created correctly
 		createCompletionsFile := exec.Command(
-			"bash",
+			SHELL,
 			"-c",
 			"USER=$(whoami);sudo touch "+BASH_COMPLETIONS_FILE+"; sudo chown -R $USER "+BASH_COMPLETIONS_FILE,
 		)
@@ -258,21 +263,44 @@ func installLinuxBinary(rootCmd cobra.Command) {
 	// Move the binary file to the correct directory
 	newPath := moveBinary(appDir, APP)
 	// Make a symlink to the binary file in a PATH directory
-	const LINK_DIRECTORY = "/usr/local/bin/"
 	err = os.MkdirAll(LINK_DIRECTORY, 0755)
 	if err != nil {
 		log.Fatalf("Error creating %s: %+v\n", LINK_DIRECTORY, err)
 	}
-	symlink := filepath.Join(LINK_DIRECTORY, APP)
+
 	// (This is done through bash because it requires elevation)
 	createSymLink := exec.Command(
-		"bash",
+		SHELL,
 		"-c",
-		"sudo ln -n "+newPath+" "+symlink,
+		"sudo ln -n "+newPath+" "+SYMLINK,
 	)
 	_, err = createSymLink.Output()
 	if _, ok := err.(*exec.ExitError); err != nil && !ok {
 		log.Fatalf("Error creating symlink: %+v", err)
+	}
+}
+
+func uninstallLinuxBinary() {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		log.Fatalf("Error getting home directory: %v\n", err)
+	}
+	appDir := filepath.Join(home, "bin", APP)
+	configDir := filepath.Join(home, "."+APP)
+	completionsDir := COMPLETIONS_DIR + APP
+
+	filesToDelete := []string{appDir, configDir, completionsDir, SYMLINK}
+	for _, file := range filesToDelete {
+		deleteCmd := exec.Command(
+			SHELL,
+			"-c",
+			"sudo rm -rf "+file,
+		)
+		_, err := deleteCmd.Output()
+		if err != nil {
+			log.Fatalf("Error deleting %s: %e\n", file, err)
+		}
+		fmt.Printf("Deleted %s\n", file)
 	}
 }
 
@@ -329,11 +357,11 @@ func init() {
 		if uninstall {
 			switch runtime.GOOS {
 			case "linux":
-				// uninstallLinuxBinary()
+				uninstallLinuxBinary()
 			case "windows":
 				uninstallWindowsBinary()
 			case "darwin":
-				// uninstallLinuxBinary()
+				uninstallLinuxBinary()
 			default:
 				log.Fatalln("unsupported platform")
 			}
